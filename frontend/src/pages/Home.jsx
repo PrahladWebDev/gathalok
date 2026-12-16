@@ -8,7 +8,7 @@ import api from '../utils/api';
 import { CATEGORIES } from '../assets/data/categories';
 import { COUNTRIES } from '../assets/data/countries';
 import { getRealmImage, getCategoryImage } from '../assets/data/localImages';
-import heroBanner from "../assets/data/hero.png";
+import LiveHero from '../components/home/LiveHero';
 import './Home.css';
 
 /* ─── Static data ─────────────────────────────────────────── */
@@ -174,8 +174,7 @@ const Home = () => {
   };
 
   const heroStory = featured[carouselIdx] || featured[0];
-  const heroPlaceholder = heroBanner;
-  const heroBg = heroStory?.coverImage?.url || heroPlaceholder;
+  const heroCover = heroStory?.coverImage?.url;
 
   return (
     <div className={`home ${heroLoaded ? 'home--loaded' : ''}`}>
@@ -185,7 +184,9 @@ const Home = () => {
       ══════════════════════════════════════════════════════ */}
       <section className="lp-hero">
         <div className="lp-hero__image-wrapper">
-          <img src={heroBg} alt="GathaLok Hero Banner" className="lp-hero__image" />
+          {heroCover
+            ? <img src={heroCover} alt="GathaLok Hero Banner" className="lp-hero__image" />
+            : <LiveHero alt="GathaLok Hero Banner" className="lp-hero__image" />}
         </div>
         
         {/* Text content below the image */}
