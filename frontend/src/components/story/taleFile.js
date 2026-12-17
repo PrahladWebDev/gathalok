@@ -1,0 +1,91 @@
+import { COUNTRIES } from '../../assets/data/countries';
+import { CATEGORIES } from '../../assets/data/categories';
+
+/*
+ * Reads a whole tale from one .html file, so the form can fill itself.
+ * The best file marks each part with data-field="title", "country", "story" and so on (see TEMPLATE).
+ * A page with only labels ("Title", "Country"…) works too, and so does any saved article: then we take its title and text.
+ * The file is only read here. Nothing in it can run.
+ */
+export const PARTS = { title: 'Title', shortDescription: 'Short description', country: 'Country', alternativeNames: 'Other names', category: 'Category', tags: 'Tags', origin: 'Where it comes from', significance: 'Why it matters', references: 'Sources', story: 'Story', cover: 'Cover picture' };
+const LABELS = { title: 'title', 'short description': 'shortDescription', description: 'shortDescription', summary: 'shortDescription', country: 'country', 'other names': 'alternativeNames', 'alternative names': 'alternativeNames', 'also known as': 'alternativeNames', category: 'category', tags: 'tags', 'where it comes from': 'origin', origin: 'origin', 'why it matters': 'significance', significance: 'significance', sources: 'references', references: 'references' };
+const LIMITS = { title: 150, shortDescription: 400 };
+const MULTI = /^(origin|significance|references)$/;
+const plain = (s) => String(s).trim().toLowerCase().replace(/[\s_-]+/g, ' ').replace(/\s*[:*]+$/, '').replace(/\s*\(.*\)$/, '');
+
+const textOf = (el) => {
+  const c = el.cloneNode(true);
+  c.querySelectorAll('button, script, style').forEach((n) => n.remove());
+  c.querySelectorAll('br').forEach((n) => n.replaceWith('\n'));
+  c.querySelectorAll('p, li, div').forEach((n) => n.append('\n'));
+  return c.textContent.replace(/\r/g, '').split('\n').map((l) => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+};
+
+export function readTale(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'); const { body } = doc; const raw = {}; const form = {}; const notes = [];
+  doc.querySelectorAll('script, style, noscript, iframe, template').forEach((n) => n.remove());
+
+  let story = body.querySelector('[data-field="story"]') || body.querySelector('#story');
+  body.querySelectorAll('[data-field]').forEach((el) => { const k = el.dataset.field; if (k in PARTS && k !== 'story' && k !== 'cover' && !raw[k]) raw[k] = textOf(el); });
+
+  if (!raw.title) {
+    const pairs = [];
+    body.querySelectorAll('h1, h2, h3, h4, h5, h6, dt, th, label').forEach((h) => { const k = LABELS[plain(h.textContent)]; const v = h.nextElementSibling; if (k && v && !story?.contains(h)) pairs.push([k, h, v]); });
+    if (pairs.some(([k]) => k === 'title') && pairs.length > 1) pairs.forEach(([k, h, v]) => { if (!raw[k]) raw[k] = textOf(v); v.remove(); h.remove(); });
+  }
+  const coverImg = body.querySelector('img[data-field="cover"], [data-field="cover"] img'); const cover = coverImg?.getAttribute('src') || '';
+  coverImg?.remove();
+
+  if (!story) {                                                   // an ordinary page or article
+    body.querySelectorAll('nav, header nav, footer, aside, form, button, [data-field]').forEach((n) => n.remove());
+    story = body.querySelector('article') || body.querySelector('main') || body;
+    const h1 = story.querySelector('h1') || body.querySelector('h1');
+    if (!raw.title) raw.title = (h1?.textContent || doc.title || '').trim();
+    h1?.remove();
+  }
+
+  Object.entries(raw).forEach(([k, v]) => {
+    let t = MULTI.test(k) ? v : v.replace(/\s+/g, ' '); if (!t) return;
+    if (k === 'country') { const hit = COUNTRIES.find((c) => plain(c.name) === plain(t)); if (!hit) { notes.push(`“${t}” is not in our list of countries. Choose one.`); return; } t = hit.name; }
+    if (k === 'category') { const hit = CATEGORIES.find((c) => plain(c.name) === plain(t) || plain(c.slug) === plain(t)); if (!hit) { notes.push(`“${t}” is not one of our categories. Choose one.`); return; } t = hit.slug; }
+    if (LIMITS[k] && t.length > LIMITS[k]) { t = t.slice(0, LIMITS[k]).replace(/\s+\S*$/, ''); notes.push(`The ${PARTS[k].toLowerCase()} was too long, so we shortened it.`); }
+    form[k] = t;
+  });
+
+  const hasStory = !!(story.textContent.trim() || story.querySelector('img'));
+  return { form, storyHtml: hasStory ? story.innerHTML : '', cover: /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);)/i.test(cover) ? cover : '', notes };
+}
+
+const TEMPLATE = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>GathaLok tale</title></head>
+<body>
+<!-- Change the words, keep the data-field names. Parts you do not need can be deleted. -->
+<h1 data-field="title">The name of the tale</h1>
+<p data-field="shortDescription">One or two lines that make people want to read it.</p>
+<p data-field="country">India</p>
+<!-- One of: ${CATEGORIES.map((c) => c.name.replace(/&/g, 'and')).join(', ')} -->
+<p data-field="category">Folk Tales</p>
+<p data-field="alternativeNames">First other name, second other name</p>
+<p data-field="tags">ghost, river, king</p>
+<p data-field="origin">When and where it was first told.</p>
+<p data-field="significance">What it means to the people who tell it.</p>
+<pre data-field="references">First book or link
+Second book or link</pre>
+<!-- The cover: the full web address of a picture. -->
+<!-- <img data-field="cover" src="https://example.com/cover.jpg"> -->
+
+<div data-field="story">
+<p>The first paragraph of the tale.</p>
+<h2>A heading</h2>
+<p>More of the tale, with <b>bold</b> and <i>italic</i> words.</p>
+<!-- <img src="https://example.com/picture.jpg"> -->
+<blockquote><p>Something a person in the tale says.</p></blockquote>
+</div>
+</body>
+</html>
+`;
+export const downloadTemplate = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([TEMPLATE], { type: 'text/html' })); a.download = 'gathalok-tale-example.html';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};

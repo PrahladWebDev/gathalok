@@ -49,3 +49,10 @@
   .sf-steps li:not(.is-now) { flex: none; } .sf-steps li:not(.is-now) span { display: none; } .sf-steps li:not(.is-now) button { padding-inline: 0.5rem; }
   .sf-preview__body { padding: 1.5rem 1.1rem 2rem; } .sf-preview__body > h2 { font-size: 1.6rem; } .sf-foot { margin-inline: -0.5rem; } .sf-foot__in { padding: 0.6rem; gap: 0.5rem; } .sf-foot .btn { padding-inline: 0.9rem; } .sf-state { font-size: 0.72rem; line-height: 1.3; }
 }
+
+/* Fill the form from a file */
+.sf-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.75rem; padding: 1rem 1.15rem; border: 1px dashed var(--border-2); border-radius: var(--radius-md); font-family: var(--font-ui); font-size: 0.925rem; }
+.sf-file p { margin: 0; line-height: 1.55; } .sf-file__text { flex: 1 1 320px; min-width: 0; } .sf-file__note { color: var(--danger); margin-top: 0.4rem !important; }
+.sf-file__act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.1rem; } .sf-file [role=alert] .sf-file__act { margin-top: 0.75rem; }
+.sf-file label { position: relative; cursor: pointer; } .sf-file label input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; } .sf-file label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sf-file .sf-link { margin: 0; }

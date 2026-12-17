@@ -119,7 +119,15 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
 
   const first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } editorRef.current?.commands.setContent(value || '', false); }, [version]);
-  useImperativeHandle(ref, () => ({ focus: () => editorRef.current?.commands.focus('end') }), []);
+  useImperativeHandle(ref, () => ({
+    focus: () => editorRef.current?.commands.focus('end'),
+    /** Replaces the story with one from a file. Its pictures are uploaded like pasted ones. */
+    load: (html) => {
+      const ed = editorRef.current; if (!ed) return; const batch = `f${Date.now()}`; const out = cleanPaste(html, { key: (n) => `${batch}-${n}` });
+      jobs.current.clear(); out.jobs.forEach((j) => jobs.current.set(j.key, { src: j.src })); ed.commands.setContent(out.html, true); tellBusy(); out.jobs.forEach((j) => run(j.key));
+      return out.lost;
+    },
+  }), [run]);
 
   /* ─── "+" between paragraphs ───────────────────────────── */
   const gapAt = useCallback((y, coarsePos) => {

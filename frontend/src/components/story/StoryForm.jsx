@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast';
 import { COUNTRIES } from '../../assets/data/countries';
 import { CATEGORIES, getCategory } from '../../assets/data/categories';
-import { uploadImage } from '../../utils/uploadImage';
+import { uploadImage, uploadImageFrom } from '../../utils/uploadImage';
 import StoryEditor from './StoryEditor';
 import StoryContent from './StoryContent';
+import { readTale, downloadTemplate, PARTS } from './taleFile';
 import { cleanHtml, htmlToText, htmlToWords, readingMinutes, countWords } from './storyFormat';
 import '../../pages/Contribute.css';
 
@@ -35,6 +36,9 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
   const [saving, setSaving] = useState('');
   const [keptAt, setKeptAt] = useState(null);
   const [found, setFound] = useState(() => { const k = kept.get(storeKey); return k?.form && JSON.stringify({ ...EMPTY, ...k.form }) !== JSON.stringify({ ...EMPTY, ...start }) ? k : null; });
+  const [incoming, setIncoming] = useState(null);            // a tale read from a file, waiting for a yes before it replaces the form
+  const [filled, setFilled] = useState(null);                // what the last file gave: { parts, missing, notes }
+  const editor = useRef(null);
   const touched = useRef(false); const top = useRef(null); const latest = useRef(form); latest.current = form;
 
   const set = useCallback((patch) => {
@@ -92,6 +96,30 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
     setCoverBusy(false);
   };
 
+  /* ─── Fill from a file ─────────────────────────────────── */
+  const fill = async (tale) => {
+    setIncoming(null); setFound(null); setErrors({});
+    const has = { ...tale.form, ...(tale.storyHtml && { story: 1 }), ...(tale.cover && { cover: 1 }) }; const notes = [...tale.notes];
+    set({ ...EMPTY, ...tale.form });
+    const lost = editor.current?.load(tale.storyHtml) || 0;
+    if (lost) notes.push(`${lost === 1 ? 'A picture' : `${lost} pictures`} in the file ${lost === 1 ? 'is' : 'are'} only on the computer that made it. Add ${lost === 1 ? 'it' : 'them'} in step 2.`);
+    const report = () => setFilled({ parts: Object.keys(PARTS).filter((k) => has[k]).map((k) => PARTS[k]), missing: Object.keys(PARTS).filter((k) => !has[k]).map((k) => PARTS[k]), notes: [...notes] });
+    report();
+    if (tale.cover) {
+      setCoverBusy(true);
+      try { set({ coverImage: await uploadImageFrom(tale.cover) }); } catch (err) { delete has.cover; notes.push(`The cover could not be uploaded. ${err.message}`); report(); }
+      setCoverBusy(false);
+    }
+  };
+  const openFile = async (files) => {
+    const file = Array.from(files || [])[0]; if (!file) return;
+    if (!/\.html?$/i.test(file.name) && file.type !== 'text/html') { toast.error('Choose an .html file.'); return; }
+    if (file.size > 40 * 1024 * 1024) { toast.error('That file is too big. The limit is 40 MB.'); return; }
+    let tale; try { tale = readTale(await file.text()); } catch { toast.error('That file could not be read.'); return; }
+    if (!tale.storyHtml && !Object.keys(tale.form).length) { toast.error('There is no tale in that file.'); return; }
+    if (form.title.trim() || form.shortDescription.trim() || htmlToWords(form.storyHtml)) setIncoming(tale); else fill(tale);
+  };
+
   const restore = () => { setForm({ ...EMPTY, ...found.form }); setVersion((v) => v + 1); touched.current = true; setFound(null); };
   const category = getCategory(form.category); const country = COUNTRIES.find((c) => c.name === form.country);
   const ready = step === 3 ? Object.keys(check()).length === 0 : false;
@@ -112,6 +140,23 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
 
       {step === 0 && (
         <section className="sf-card">
+          {!editing && (
+            <div className="sf-file" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); openFile(e.dataTransfer.files); }}>
+              {incoming ? (
+                <div role="alert"><p><b>Replace what you have written?</b> The file{incoming.form.title ? <> “{incoming.form.title}”</> : ''} will take the place of everything in this form.</p>
+                  <div className="sf-file__act"><button type="button" className="btn btn-gold btn-sm" onClick={() => fill(incoming)}>Replace it</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setIncoming(null)}>Keep mine</button></div></div>
+              ) : (
+                <>
+                  <div className="sf-file__text" role="status">
+                    {filled ? <p><b>Filled from your file: </b>{filled.parts.join(', ')}.{filled.missing.length > 0 && <> Not in the file: {filled.missing.join(', ')}.</>}</p>
+                      : <p><b>Have the whole tale in one .html file?</b> We can fill in every step for you.</p>}
+                    {filled?.notes.map((n) => <p key={n} className="sf-file__note">{n}</p>)}
+                  </div>
+                  <div className="sf-file__act"><label className="btn btn-ghost btn-sm">{filled ? 'Use another file' : 'Fill from file'}<input type="file" accept=".html,.htm,text/html" onChange={(e) => { const picked = Array.from(e.target.files); e.target.value = ''; openFile(picked); }} /></label><button type="button" className="sf-link" onClick={downloadTemplate}>Get an example file</button></div>
+                </>
+              )}
+            </div>
+          )}
           <div className="form-group"><label className="form-label" htmlFor="f-title">Title</label><input className="form-input sf-title" maxLength={160} placeholder="The lady of Bhangarh fort" {...field('title')} />{Err('title')}</div>
           <div className="form-group"><label className="form-label" htmlFor="f-shortDescription">Short description</label><textarea className="form-textarea sf-short" maxLength={400} rows={3} placeholder="One or two lines that make people want to read it" {...field('shortDescription')} /><p className="form-hint-count">{form.shortDescription.length}/400</p>{Err('shortDescription')}</div>
           <div className="sf-two">
@@ -128,7 +173,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
       <section className="sf-write" id="f-storyHtml" hidden={step !== 1} tabIndex={-1}>
         <h2 className="sf-write__title">{form.title || 'Your tale'}</h2>
         {Err('storyHtml')}
-        <StoryEditor value={form.storyHtml} version={version} onChange={(storyHtml) => set({ storyHtml })} onBusy={setUploading} />
+        <StoryEditor ref={editor} value={form.storyHtml} version={version} onChange={(storyHtml) => set({ storyHtml })} onBusy={setUploading} />
       </section>
 
       {step === 2 && (
