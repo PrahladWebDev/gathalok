@@ -26,7 +26,7 @@
 
 /* Leaflet overrides to match dark theme */
 .leaflet-container {
-  background: #0a0814 !important;
+  background: var(--ink) !important;
   font-family: var(--font-ui) !important;
 }
 .leaflet-control-zoom a {
@@ -39,7 +39,7 @@
   color: var(--gold) !important;
 }
 .leaflet-control-attribution {
-  background: rgba(10, 8, 20, 0.75) !important;
+  background: var(--veil) !important;
   color: var(--muted) !important;
   font-size: 0.6rem !important;
 }
@@ -47,10 +47,10 @@
 
 /* Tooltip */
 .map-leaflet-tooltip {
-  background: rgba(13, 10, 26, 0.95) !important;
+  background: var(--nav-bg) !important;
   border: 1px solid var(--border-2) !important;
   border-radius: 8px !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.6) !important;
+  box-shadow: var(--shadow-md) !important;
   padding: 0 !important;
 }
 .map-leaflet-tooltip::before { display: none !important; }
@@ -75,7 +75,7 @@
   bottom: 2rem;
   left: 1rem;
   z-index: 999;
-  background: rgba(13,10,26,0.92);
+  background: var(--nav-bg);
   border: 1px solid var(--border-2);
   border-radius: var(--radius-md);
   padding: 0.875rem 1rem;
@@ -101,7 +101,7 @@
 }
 .map-legend__dot {
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--gold), var(--saffron));
+  background: linear-gradient(135deg, var(--gold-fill-2), #DE8A2E);
   flex-shrink: 0;
 }
 .map-legend__dot--sm { width: 14px; height: 14px; }

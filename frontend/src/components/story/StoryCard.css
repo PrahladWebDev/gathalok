@@ -12,7 +12,7 @@
 .story-card:hover {
   transform: translateY(-4px);
   border-color: var(--border-2);
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(183,140,62,0.1);
+  box-shadow: var(--shadow-lg);
   color: inherit;
 }
 
@@ -35,14 +35,14 @@
 .story-card__image-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(13,10,26,0.9) 0%, rgba(13,10,26,0.2) 50%, transparent 100%);
+  background: linear-gradient(to top, rgba(13,10,26,0.55) 0%, transparent 55%);
 }
 
 .story-card__featured-badge {
   position: absolute;
   top: 0.75rem; left: 0.75rem;
-  background: linear-gradient(135deg, var(--gold), var(--gold-light));
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--gold-fill), var(--gold-fill-2));
+  color: var(--on-gold);
   font-family: var(--font-ui);
   font-size: 0.65rem;
   font-weight: 700;
@@ -55,9 +55,9 @@
 .story-card__cat-badge {
   position: absolute;
   bottom: 0.75rem; right: 0.75rem;
-  background: rgba(13,10,26,0.85);
-  border: 1px solid var(--cat-color, var(--gold));
-  color: var(--cat-color, var(--gold));
+  background: rgba(13,10,26,0.88);
+  border: 1px solid rgba(232,201,122,0.55);
+  color: #F0E2BC;
   font-family: var(--font-ui);
   font-size: 0.65rem;
   font-weight: 600;

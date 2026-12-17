@@ -47,7 +47,7 @@
   color: var(--gold-light);
 }
 
-.notif__content { padding-top: 1.5rem; max-width: 720px; }
+.container.notif__content { padding-top: 1.5rem; max-width: 720px; }
 
 .notif__loading {
   display: flex;
@@ -110,7 +110,7 @@
   width: 20px; height: 20px;
   border-radius: 50%;
   background: var(--gold);
-  color: var(--ink);
+  color: var(--on-gold);
   font-size: 0.6rem;
   font-weight: 700;
   display: flex;

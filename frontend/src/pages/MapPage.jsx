@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, GeoJSON, Marker, Tooltip, useMap } from 'react-leaflet';
+import { useSelector } from 'react-redux';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { COUNTRIES, COUNTRY_GEOJSON_NAMES } from '../assets/data/countries';
@@ -53,6 +54,7 @@ function makeMarkerIcon(count, isSelected) {
 }
 
 const MapPage = () => {
+  const theme = useSelector(s => s.ui.theme);
   const [countryStats,    setCountryStats]    = useState({});
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [countryStories,  setCountryStories]  = useState([]);
@@ -183,9 +185,10 @@ const MapPage = () => {
             maxBounds={[[-85, -180], [85, 180]]}
             maxBoundsViscosity={1.0}
           >
-            {/* Dark tile layer — CartoDB Dark Matter */}
+            {/* CARTO map tiles, dark or light to match the theme */}
          <TileLayer
-  url="https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=cb1_4cp5_1_bf2b21840978994e812c281c"
+  key={theme}
+  url={`https://basemaps.cartocdn.com/rastertiles/${theme === 'light' ? 'light_all' : 'dark_all'}/{z}/{x}/{y}{r}.png?key=cb1_4cp5_1_bf2b21840978994e812c281c`}
   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>'
 />
 

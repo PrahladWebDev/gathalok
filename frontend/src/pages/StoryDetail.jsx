@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchStory } from '../store/slices/storySlice';
@@ -7,7 +7,9 @@ import api from '../utils/api';
 import StoryCard from '../components/story/StoryCard';
 import FollowButton from '../components/user/FollowButton';
 import ListenBar from '../components/story/ListenBar';
-import { StoryContent, stripStoryMarkup } from '../components/story/StoryEditor';
+import StoryContent from '../components/story/StoryContent';
+import ReadingTools, { ReadingProgress, PartsList, readTextSize } from '../components/story/ReadingTools';
+import { storyToHtml, htmlToWords, htmlForPage, readingMinutes } from '../components/story/storyFormat';
 import { getCategory } from '../assets/data/categories';
 import toast from 'react-hot-toast';
 import './StoryDetail.css';
@@ -154,6 +156,19 @@ const StoryDetail = () => {
   const [reportModal, setReportModal] = useState(null); // { targetId, targetType }
   const [reportReason, setReportReason] = useState('');
   const [reportLoading, setReportLoading] = useState(false);
+  const [textSize, setTextSize] = useState(readTextSize);
+  const taleRef = useRef(null);
+
+  const html = useMemo(() => storyToHtml(story), [story]);
+  const words = useMemo(() => htmlToWords(html), [html]);
+  const heads = useMemo(() => htmlForPage(html).heads, [html]);
+
+  useEffect(() => {
+    if (!story?.title) return undefined;
+    const before = document.title;
+    document.title = `${story.title} | GathaLok`;
+    return () => { document.title = before; };
+  }, [story?.title]);
 
   useEffect(() => {
     dispatch(fetchStory(slug));
@@ -257,9 +272,13 @@ const StoryDetail = () => {
   };
 
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    toast.success('Link copied to clipboard!');
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: story.title, text: story.shortDescription, url }); } catch { /* closed by the reader */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(url); toast.success('Link copied'); } catch { toast.error('Could not copy. Copy the address from the bar above.'); }
   };
 
   if (loading) return (
@@ -286,9 +305,10 @@ const StoryDetail = () => {
 
   return (
     <>
-    <div className="story-detail">
+    <ReadingProgress target={taleRef} />
+    <div className="story-detail" style={{ '--read-size': textSize }}>
       {/* Hero */}
-      <div className="story-detail__hero">
+      <div className={`story-detail__hero ${story.coverImage?.url ? '' : 'story-detail__hero--plain'}`}>
         {/* Left — full cover image */}
         {story.coverImage?.url && (
           <div className="story-detail__hero-image-wrap">
@@ -370,7 +390,7 @@ const StoryDetail = () => {
             <ListenBar
               title={story.title}
               parts={[
-                stripStoryMarkup(story.fullStory),
+                words,
                 story.origin ? `Historical origin.\n\n${story.origin}` : '',
                 story.significance ? `Cultural significance.\n\n${story.significance}` : '',
               ]}
@@ -378,17 +398,19 @@ const StoryDetail = () => {
               onLockedClick={() => dispatch(openAuthModal('login'))}
             />
 
+            <ReadingTools minutes={readingMinutes(words)} size={textSize} onSize={setTextSize} bookmarked={bookmarked} onBookmark={handleBookmark} onShare={handleShare} />
+            <PartsList heads={heads} />
+
             {/* Full Story */}
-            <div className="story-detail__section">
-              <h2 className="story-detail__section-title">The Legend</h2>
-              <StoryContent text={story.fullStory} />
+            <div className="story-detail__section story-detail__tale" ref={taleRef}>
+              <StoryContent html={html} />
             </div>
 
             {/* Origin */}
             {story.origin && (
               <div className="story-detail__section">
                 <h2 className="story-detail__section-title">Historical Origin</h2>
-                <div className="prose"><p>{story.origin}</p></div>
+                <div className="prose story-detail__note"><p>{story.origin}</p></div>
               </div>
             )}
 
@@ -396,7 +418,7 @@ const StoryDetail = () => {
             {story.significance && (
               <div className="story-detail__section">
                 <h2 className="story-detail__section-title">Cultural Significance</h2>
-                <div className="prose"><p>{story.significance}</p></div>
+                <div className="prose story-detail__note"><p>{story.significance}</p></div>
               </div>
             )}
 

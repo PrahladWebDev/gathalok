@@ -13,7 +13,8 @@ const storage = new CloudinaryStorage({
   params: {
     folder: 'gathalok/stories',
     allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
-    transformation: [{ width: 1200, height: 800, crop: 'limit', quality: 'auto' }],
+    // Tall pictures used to be squeezed to 800 px high. The longest side now decides.
+    transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto' }],
   },
 });
 

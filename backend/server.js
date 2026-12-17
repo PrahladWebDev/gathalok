@@ -8,6 +8,10 @@ require('dotenv').config();
 
 const app = express();
 
+// Nginx sits in front of this app. Without this line every visitor looks like one person (Nginx itself),
+// so they all share one request limit and the site can lock everybody out.
+app.set('trust proxy', 1);
+
 // ─── Security Middleware ──────────────────────────────────
 app.use(helmet());
 const allowedOrigins = [
@@ -29,10 +33,21 @@ app.use(cors({
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 min
-  max: 100,
+  max: 1000,   // one visitor. A story page alone needs 4 requests, and some homes and offices share one address
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { success: false, message: 'Too many requests, please try again later.' },
 });
 app.use('/api/', limiter);
+
+// Guessing passwords is slowed down for each account.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${req.ip}|${String(req.body?.email || '').toLowerCase().slice(0, 200)}`,
+  message: { success: false, message: 'Too many wrong tries. Wait 15 minutes, or reset your password.' },
+});
 
 // ─── Body Parsing ─────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
@@ -42,6 +57,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 if (process.env.NODE_ENV === 'development') app.use(morgan('dev'));
 
 // ─── Routes ──────────────────────────────────────────────
+app.use('/api/auth/login',    loginLimiter);
 app.use('/api/auth',          require('./routes/auth'));
 app.use('/api/stories',       require('./routes/stories'));
 app.use('/api/countries',     require('./routes/countries'));
@@ -66,6 +82,7 @@ app.use((req, res) => res.status(404).json({ success: false, message: 'Route not
 // ─── Global Error Handler ─────────────────────────────────
 app.use((err, req, res, next) => {
   console.error(err.stack);
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ success: false, message: 'That picture is too big. The limit is 5 MB.' });
   const statusCode = err.statusCode || 500;
   res.status(statusCode).json({
     success: false,

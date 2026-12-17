@@ -1,0 +1,60 @@
+/* How a story looks. The story page and the editor use the same rules, so what you write is what people see. */
+.story-content::after { content: ''; display: block; clear: both; }
+.story-content > * + * { margin-top: 1.25em; }
+.story-content p { margin-bottom: 0; overflow-wrap: break-word; }
+.story-content h3, .story-content h4 { clear: both; color: var(--heading); line-height: 1.3; scroll-margin-top: 90px; }
+.story-content h3 { font-size: 1.45em; margin-top: 2em; }
+.story-content h4 { font-size: 1.15em; margin-top: 1.7em; }
+.story-content > :first-child { margin-top: 0; }
+.story-content strong { color: inherit; font-weight: 700; }
+.story-content em { color: inherit; }
+.story-content a { text-decoration: underline; text-underline-offset: 3px; }
+.story-content blockquote { border-left: 3px solid var(--gold); padding: 0.2em 0 0.2em 1.2em; margin-inline: 0; font-style: italic; color: var(--quote); }
+.story-content blockquote p + p { margin-top: 0.7em; }
+.story-content ul, .story-content ol { padding-left: 1.6em; }
+.story-content ul, .story-content ol, .story-content blockquote { display: flow-root; }
+.story-content ul { list-style: disc; } .story-content ol { list-style: decimal; }
+.story-content li { margin: 0.35em 0; } .story-content li p { margin: 0; } .story-content li::marker { color: var(--gold); }
+.story-content hr { clear: both; border: 0; height: 1.6em; margin: 2em auto; text-align: center; overflow: visible; }
+.story-content hr::before { content: '✦  ✦  ✦'; color: var(--gold); letter-spacing: 0.4em; font-size: 0.85em; line-height: 1.9; white-space: pre; }
+.story-content [data-align=center] { text-align: center; } .story-content [data-align=right] { text-align: right; } .story-content [data-align=justify] { text-align: justify; hyphens: auto; }
+.story-content [data-type=verse] { width: fit-content; max-width: 100%; margin: 2em auto; padding: 0 1em; font-style: italic; text-align: center; color: var(--quote); line-height: 2; }
+.story-content [data-type=verse] p + p { margin-top: 0.2em; }
+.story-content sub, .story-content sup { line-height: 0; font-size: 0.75em; }
+
+[data-size=small] { font-size: 0.85em; } [data-size=large] { font-size: 1.25em; } [data-size=huge] { font-size: 1.6em; line-height: 1.35; }
+[data-tone=gold] { color: var(--tone-gold); } [data-tone=crimson] { color: var(--tone-crimson); } [data-tone=saffron] { color: var(--tone-saffron); } [data-tone=forest] { color: var(--tone-forest); } [data-tone=sky] { color: var(--tone-sky); } [data-tone=violet] { color: var(--tone-violet); } [data-tone=grey] { color: var(--muted); }
+mark[data-mark] { color: inherit; padding: 0.05em 0.15em; border-radius: 3px; }
+mark[data-mark=gold] { background: var(--mark-gold); } mark[data-mark=rose] { background: var(--mark-rose); } mark[data-mark=green] { background: var(--mark-green); } mark[data-mark=blue] { background: var(--mark-blue); }
+
+.story-content table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.story-content th, .story-content td { border: 1px solid var(--border-2); padding: 0.6em 0.8em; text-align: left; vertical-align: top; min-width: 90px; }
+.story-content th { background: var(--surface); font-weight: 700; color: var(--ash); }
+.story-content td p, .story-content th p { margin: 0; }
+.sc-table { overflow-x: auto; clear: both; }
+
+.sc-img { margin: 0; }
+.sc-img img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); cursor: zoom-in; }
+.sc-img figcaption { font-family: var(--font-ui); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin-top: 0.5rem; text-align: center; }
+.story-content .sc-img--left { float: left; margin: 1.1em 1.6em 0.9em 0; }
+.story-content .sc-img--right { float: right; margin: 1.1em 0 0.9em 1.6em; }
+.story-content .sc-img--center { clear: both; margin: 1.8em auto; }
+.story-content .sc-img--full { clear: both; width: 100%; margin: 1.8em 0; }
+.story-content .sc-img--left + *, .story-content .sc-img--right + * { margin-top: 0.7em; }
+.story-content .sc-img + .sc-img--left, .story-content .sc-img + .sc-img--right { margin-top: 0.4em; }
+
+.sc-video { clear: both; position: relative; aspect-ratio: 16 / 9; width: 100%; margin: 1.8em 0; border-radius: var(--radius-md); overflow: hidden; background: #000; }
+.sc-video iframe, .sc-video img { width: 100%; height: 100%; border: 0; object-fit: cover; display: block; }
+
+/* the first letter of a tale */
+.story-content--page .sc-first::first-letter { float: left; font-family: var(--font-display); font-weight: 600; font-size: 3.9em; line-height: 0.82; padding: 0.06em 0.1em 0 0; color: var(--heading); }
+
+.sc-zoom { position: fixed; inset: 0; z-index: 3000; background: rgba(6, 4, 14, 0.93); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; padding: 3.5rem 1rem 1.25rem; cursor: zoom-out; }
+.sc-zoom img { max-width: 100%; max-height: calc(100vh - 8rem); object-fit: contain; border-radius: 4px; }
+.sc-zoom p { color: #e6e0d0; font-family: var(--font-ui); font-size: 0.875rem; margin: 0; text-align: center; max-width: 60ch; }
+.sc-zoom__close { position: absolute; top: 0.9rem; right: 1rem; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 1.1rem; }
+
+@media (max-width: 640px) {
+  .story-content .sc-img--left, .story-content .sc-img--right, .story-content .sc-img--center { float: none; width: 100% !important; margin: 1.5em 0; }
+  .story-content--page .sc-first::first-letter { font-size: 3.4em; }
+}

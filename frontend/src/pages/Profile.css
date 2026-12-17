@@ -12,9 +12,9 @@
 .profile__avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile__avatar-fallback {
   width: 100%; height: 100%;
-  background: linear-gradient(135deg, var(--gold), var(--crimson));
+  background: linear-gradient(135deg, var(--gold-fill-2), #C4622E);
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: var(--ink);
+  font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: var(--on-gold);
 }
 
 .profile__info { flex: 1; min-width: 0; }
@@ -124,7 +124,7 @@
 .profile__contrib-title { font-family: var(--font-display); font-size: 1.0625rem; color: var(--ash); margin-bottom: 0.375rem; }
 .profile__contrib-meta { font-family: var(--font-ui); font-size: 0.75rem; color: var(--muted); }
 .profile__contrib-note {
-  font-family: var(--font-ui); font-size: 0.8rem; color: #e8923a;
+  font-family: var(--font-ui); font-size: 0.8rem; color: var(--warn);
   background: rgba(212,102,10,0.08); border: 1px solid rgba(212,102,10,0.2);
   border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; margin-top: 0.5rem;
 }
@@ -249,7 +249,7 @@
 }
 .profile__bookmark-item:hover .profile__bookmark-actions { opacity: 1; }
 .profile__bookmark-move, .profile__bookmark-remove {
-  background: rgba(13,10,26,0.85);
+  background: var(--veil);
   border: 1px solid var(--border-2);
   color: var(--ash-2);
   font-family: var(--font-ui);
@@ -262,7 +262,7 @@
   transition: all var(--transition);
 }
 .profile__bookmark-move:hover { color: var(--gold-light); border-color: var(--gold); }
-.profile__bookmark-remove:hover { color: #e87070; border-color: rgba(232,112,112,0.5); }
+.profile__bookmark-remove:hover { color: var(--danger); border-color: rgba(232,112,112,0.5); }
 
 .profile__move-list {
   display: flex;
@@ -305,3 +305,8 @@
   box-shadow: var(--shadow-lg);
 }
 .modal-title { font-size: 1.25rem; margin-bottom: 1rem; }
+@media (max-width: 640px) {
+  .profile__stats-row, .profile__stats { flex-wrap: wrap; gap: 0.9rem 1.5rem; }
+  .profile__actions { flex-wrap: wrap; }
+  .profile__header-inner > *, .profile__hero-inner > * { min-width: 0; max-width: 100%; }
+}

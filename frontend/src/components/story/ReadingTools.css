@@ -1,0 +1,8 @@
+.read-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1100; pointer-events: none; } .read-progress i { display: block; height: 100%; background: var(--gold-fill-2); transform: scaleX(0); transform-origin: left; }
+.read-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.4rem 0; margin-bottom: 1.5rem; border-block: 1px solid var(--border-2); font-family: var(--font-ui); }
+.read-tools__time { color: var(--muted); font-size: 0.875rem; margin-right: 0.75rem; } .read-tools__gap { flex: 1; }
+.read-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 42px; height: 42px; padding: 0 0.7rem; border: 0; border-radius: var(--radius-md); background: none; color: var(--ash-2); font-size: 0.875rem; font-weight: 500; } .read-tools button:hover:not(:disabled) { background: var(--hover); color: var(--ash); } .read-tools button:disabled { opacity: 0.35; } .read-tools [aria-pressed=true] { color: var(--gold-light); font-weight: 700; }
+.read-tools__a { font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; } .read-tools__a.is-big { font-size: 1.4rem; }
+.read-parts { margin-bottom: 1.75rem; font-family: var(--font-ui); font-size: 0.925rem; } .read-parts summary { cursor: pointer; font-weight: 600; color: var(--gold-light); } .read-parts ol { margin: 0.6rem 0 0; padding-left: 1.4rem; } .read-parts li { margin: 0.35rem 0; } .read-parts li::marker { color: var(--muted); }
+@media (max-width: 560px) { .read-tools .theme-toggle span { display: none; } .read-tools__time { margin-right: 0.2rem; } }
+@media (max-width: 420px) { .read-tools { gap: 0; } .read-tools button { padding: 0 0.45rem; min-width: 38px; } }

@@ -2,6 +2,16 @@ const Story = require('../models/Story');
 const { Rating, Bookmark, ReadingHistory, Notification, Report } = require('../models/index');
 const User = require('../models/User');
 const { checkAndAwardAchievements } = require('../utils/achievements');
+const { cleanStoryHtml } = require('../utils/storyHtml');
+
+const escapeRegex = (s) => String(s).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Drafts can be saved half finished. Everything is checked when the story is submitted.
+const tellInvalid = (err, res) => {
+  if (err.name !== 'ValidationError') return false;
+  res.status(400).json({ success: false, message: Object.values(err.errors).map(e => e.message).join('. ') });
+  return true;
+};
 
 // ─── Helper: compute & update story rating ────────────────
 const updateStoryRating = async (storyId) => {
@@ -18,9 +28,11 @@ const updateStoryRating = async (storyId) => {
 exports.getStories = async (req, res) => {
   try {
     const {
-      page = 1, limit = 12, country, category, status = 'approved',
-      search, sort = '-createdAt', featured, tag,
+      country, category, status = 'approved', search, featured, tag,
     } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
+    const sort = /^-?(createdAt|updatedAt|views|averageRating|likesCount|totalComments|title)$/.test(req.query.sort) ? req.query.sort : '-createdAt';
 
     const query = {};
 
@@ -42,13 +54,13 @@ exports.getStories = async (req, res) => {
       query.status = status;
     }
 
-    if (country)  query.country = country;
-    if (category) query.category = category;
+    if (country)  query.country = String(country);
+    if (category) query.category = String(category);
     if (featured) query.isFeatured = true;
-    if (tag)      query.tags = tag.toLowerCase();
+    if (tag)      query.tags = String(tag).toLowerCase();
 
     if (search) {
-      const regex = new RegExp(search, 'i');
+      const regex = new RegExp(escapeRegex(search), 'i');
       query.$or = [
         { title: regex },
         { shortDescription: regex },
@@ -58,7 +70,7 @@ exports.getStories = async (req, res) => {
       ];
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const skip = (page - 1) * limit;
     const sortObj = sort.startsWith('-')
       ? { [sort.slice(1)]: -1 }
       : { [sort]: 1 };
@@ -68,7 +80,7 @@ exports.getStories = async (req, res) => {
         .populate('contributor', 'name username avatar')
         .sort(sortObj)
         .skip(skip)
-        .limit(Number(limit))
+        .limit(limit)
         .lean(),
       Story.countDocuments(query),
     ]);
@@ -77,8 +89,8 @@ exports.getStories = async (req, res) => {
       success: true,
       data: stories,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
+        page,
+        limit,
         total,
         pages: Math.ceil(total / limit),
       },
@@ -93,6 +105,7 @@ exports.getStory = async (req, res) => {
   try {
     const { slug } = req.params;
     const story = await Story.findOne({ slug })
+      .select('+storyHtml')
       .populate('contributor', 'name username avatar bio')
       .populate('reviewedBy', 'name username');
 
@@ -158,6 +171,7 @@ exports.getStory = async (req, res) => {
 exports.getStoryById = async (req, res) => {
   try {
     const story = await Story.findById(req.params.id)
+      .select('+storyHtml')
       .populate('contributor', 'name username avatar bio')
       .populate('reviewedBy', 'name username');
 
@@ -183,7 +197,7 @@ exports.createStory = async (req, res) => {
   try {
     const {
       title, alternativeNames, country, category,
-      shortDescription, fullStory, origin, significance,
+      shortDescription, fullStory, storyHtml, origin, significance,
       tags, references, coverImage, status,
     } = req.body;
 
@@ -203,6 +217,7 @@ exports.createStory = async (req, res) => {
       category,
       shortDescription,
       fullStory,
+      storyHtml: cleanStoryHtml(storyHtml),
       origin: origin || '',
       significance: significance || '',
       coverImage: coverImage || {},
@@ -213,7 +228,11 @@ exports.createStory = async (req, res) => {
       status: isDraft ? 'draft' : req.user.role === 'admin' ? 'approved' : 'pending',
     };
 
-    const story = await Story.create(storyData);
+    if (isDraft && !String(title || '').trim()) {
+      return res.status(400).json({ success: false, message: 'Give the draft a title first.' });
+    }
+    const story = new Story(storyData);
+    await story.save({ validateBeforeSave: !isDraft });
 
     // If the story is published immediately (admin direct publish), credit the
     // contributor's storiesWritten count right away — reviewStory() only handles
@@ -242,10 +261,7 @@ exports.createStory = async (req, res) => {
 
     res.status(201).json({ success: true, message: isDraft ? 'Draft saved.' : 'Story submitted for review.', data: story });
   } catch (err) {
-    if (err.name === 'ValidationError') {
-      const messages = Object.values(err.errors).map(e => e.message);
-      return res.status(400).json({ success: false, message: messages.join('. ') });
-    }
+    if (tellInvalid(err, res)) return;
     console.error(err);
     res.status(500).json({ success: false, message: 'Failed to create story.' });
   }
@@ -276,7 +292,7 @@ exports.updateStory = async (req, res) => {
     // Whitelist only editable fields — never allow slug, _id, stats, or timestamps through
     const {
       title, alternativeNames, country,
-      category, shortDescription, fullStory,
+      category, shortDescription, fullStory, storyHtml,
       origin, significance, tags, coverImage, status,
     } = req.body;
 
@@ -287,6 +303,9 @@ exports.updateStory = async (req, res) => {
     if (category !== undefined)         updates.category         = category;
     if (shortDescription !== undefined) updates.shortDescription = shortDescription;
     if (fullStory !== undefined)        updates.fullStory        = fullStory;
+    if (storyHtml !== undefined)        updates.storyHtml        = cleanStoryHtml(storyHtml);
+    // An older app sends only the simple text. Its edit must win over the formatted copy.
+    else if (fullStory !== undefined && fullStory !== story.fullStory) updates.storyHtml = '';
     if (origin !== undefined)           updates.origin           = origin;
     if (significance !== undefined)     updates.significance     = significance;
     if (tags !== undefined)             updates.tags             = tags;
@@ -308,9 +327,30 @@ exports.updateStory = async (req, res) => {
     if (status === 'pending' || status === 'draft') {
       updates.status = status;
     }
+    // An admin publishes directly, without a review.
+    if (isAdmin && (status === 'approved' || status === 'pending')) {
+      updates.status = 'approved';
+    }
+    // A live story changed by its writer always goes back to review, even if no status was sent.
+    if (!isAdmin && story.status === 'approved' && updates.status !== 'draft') {
+      updates.status = 'pending';
+    }
+    const wasLive = story.status === 'approved';
 
-    story = await Story.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true })
+    story.set(updates);
+    const isDraft = story.status === 'draft';
+    if (isDraft && !String(story.title || '').trim()) {
+      return res.status(400).json({ success: false, message: 'Give the draft a title first.' });
+    }
+    if (!isDraft) await story.validate();
+    // The address of a story stays the same when its title changes, so shared links keep working.
+    story = await Story.findByIdAndUpdate(req.params.id, updates, { new: true })
       .populate('contributor', 'name username avatar');
+
+    if (story.status === 'approved' && !wasLive && isAdmin && story.contributor) {
+      await User.findByIdAndUpdate(story.contributor._id, { $inc: { storiesWritten: 1 } });
+      checkAndAwardAchievements(story.contributor._id).catch(() => {});
+    }
 
     // Notify all admins when contributor resubmits for review
     if (updates.status === 'pending') {
@@ -330,6 +370,8 @@ exports.updateStory = async (req, res) => {
 
     res.json({ success: true, message: 'Story updated.', data: story });
   } catch (err) {
+    if (tellInvalid(err, res)) return;
+    console.error(err);
     res.status(500).json({ success: false, message: 'Failed to update story.' });
   }
 };

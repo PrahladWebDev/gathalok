@@ -114,7 +114,7 @@ const Profile = ({ initialTab = 'overview' }) => {
     }
   };
 
-  const statusColor = { approved: '#7edb7e', pending: '#e8c97a', rejected: '#e87070', draft: '#7a7090', changes_requested: '#e8923a' };
+  const statusColor = { approved: 'var(--ok)', pending: 'var(--gold-light)', rejected: 'var(--danger)', draft: 'var(--muted)', changes_requested: 'var(--warn)' };
   const statusLabel = { approved: '✅ Published', pending: '⏳ Pending', rejected: '❌ Rejected', draft: '📝 Draft', changes_requested: '✏️ Changes Needed' };
 
   return (
@@ -414,9 +414,9 @@ const Profile = ({ initialTab = 'overview' }) => {
                           <span
                             className="badge"
                             style={{
-                              background: `${statusColor[s.status]}20`,
+                              background: `color-mix(in srgb, ${statusColor[s.status]} 14%, transparent)`,
                               color: statusColor[s.status],
-                              border: `1px solid ${statusColor[s.status]}40`,
+                              border: `1px solid color-mix(in srgb, ${statusColor[s.status]} 40%, transparent)`,
                             }}
                           >
                             {statusLabel[s.status] || s.status}

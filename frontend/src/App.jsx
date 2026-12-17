@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Provider, useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
@@ -14,8 +14,6 @@ import Home          from './pages/Home';
 import Explore       from './pages/Explore';
 import MapPage       from './pages/MapPage';
 import StoryDetail   from './pages/StoryDetail';
-import Contribute    from './pages/Contribute';
-import ContributeEdit from './pages/ContributeEdit';
 import Profile       from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
 import Leaderboard   from './pages/Leaderboard';
@@ -28,6 +26,10 @@ import ResetPassword  from './pages/ResetPassword';
 import VerifyEmail    from './pages/VerifyEmail';
 
 import './index.css';
+
+// The editor is large, so readers do not download it. It loads when somebody starts to write.
+const Contribute = lazy(() => import('./pages/Contribute'));
+const ContributeEdit = lazy(() => import('./pages/ContributeEdit'));
 
 // ─── Route guards ─────────────────────────────────────────
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -60,6 +62,7 @@ const AppShell = () => {
       {authModal && <AuthModal />}
 
       <main>
+        <Suspense fallback={<div className="loading-screen" style={{ minHeight: '100vh' }}><div className="spinner" /></div>}>
         <Routes>
           <Route path="/"             element={<Home />} />
           <Route path="/explore"      element={<Explore />} />
@@ -98,12 +101,14 @@ const AppShell = () => {
             </div>
           } />
         </Routes>
+        </Suspense>
       </main>
 
       <Footer />
 
       <Toaster
-        position="bottom-right"
+        position="top-center"
+        containerStyle={{ top: 76 }}
         toastOptions={{
           duration: 3500,
           style: {
@@ -113,8 +118,8 @@ const AppShell = () => {
             fontFamily: 'Inter, sans-serif',
             fontSize: '0.875rem',
           },
-          success: { iconTheme: { primary: '#B78C3E', secondary: '#0D0A1A' } },
-          error:   { iconTheme: { primary: '#e87070', secondary: '#0D0A1A' } },
+          success: { iconTheme: { primary: '#B78C3E', secondary: '#fff' } },
+          error:   { iconTheme: { primary: '#C23B3B', secondary: '#fff' } },
         }}
       />
     </BrowserRouter>

@@ -16,7 +16,7 @@ const ReviewModal = ({ story, type, onConfirm, onClose }) => {
       label: 'Reason for rejection (optional)',
       placeholder: 'e.g. Inaccurate information, inappropriate content…',
       btnLabel: 'Reject Story',
-      btnStyle: { background: 'rgba(139,26,26,0.4)', color: '#e87070', border: '1px solid #e8707040' },
+      btnStyle: { background: 'rgba(139,26,26,0.22)', color: 'var(--danger)', border: '1px solid rgba(190,60,60,0.4)' },
       requireNote: false,
     },
     changes_requested: {
@@ -24,7 +24,7 @@ const ReviewModal = ({ story, type, onConfirm, onClose }) => {
       label: 'What changes are needed? (required)',
       placeholder: 'e.g. Please add more historical context, fix grammatical errors…',
       btnLabel: 'Send Request',
-      btnStyle: { background: 'rgba(200,120,0,0.3)', color: '#e8c97a', border: '1px solid #e8c97a40' },
+      btnStyle: { background: 'rgba(200,120,0,0.18)', color: 'var(--warn)', border: '1px solid rgba(200,130,20,0.4)' },
       requireNote: true,
     },
   };
@@ -46,11 +46,11 @@ const ReviewModal = ({ story, type, onConfirm, onClose }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-box" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
         <h3 className="modal-title">{cfg.title}</h3>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '0.25rem', fontSize: '0.9rem' }}>
+        <p style={{ color: 'var(--muted)', marginBottom: '0.25rem', fontSize: '0.9rem' }}>
           <strong>{story.title}</strong> by {story.contributor?.name}
         </p>
         <div style={{ marginTop: '1.25rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: 'var(--muted)' }}>
             {cfg.label}
           </label>
           <textarea
@@ -234,7 +234,7 @@ const AdminDashboard = () => {
                     </Link>
                     <button
                       className="btn btn-sm"
-                      style={{ background: '#1a5c1a', color: '#7edb7e' }}
+                      style={{ background: 'rgba(40,140,60,0.2)', color: 'var(--ok)' }}
                       onClick={() => reviewStory(story._id, 'approved')}
                       disabled={loadingAction === story._id}
                     >
@@ -242,7 +242,7 @@ const AdminDashboard = () => {
                     </button>
                     <button
                       className="btn btn-sm"
-                      style={{ background: 'rgba(139,26,26,0.3)', color: '#e87070' }}
+                      style={{ background: 'rgba(139,26,26,0.3)', color: 'var(--danger)' }}
                       onClick={() => setReviewModal({ story, type: 'rejected' })}
                       disabled={loadingAction === story._id}
                     >
@@ -303,7 +303,7 @@ const AdminDashboard = () => {
                   <div className="admin__user-actions">
                     <button
                       className={`btn btn-sm ${u.isBlocked ? 'btn-ghost' : ''}`}
-                      style={!u.isBlocked ? { background: 'rgba(139,26,26,0.2)', color: '#e87070' } : {}}
+                      style={!u.isBlocked ? { background: 'rgba(139,26,26,0.2)', color: 'var(--danger)' } : {}}
                       onClick={() => toggleBlock(u._id, u.isBlocked)}
                       disabled={u.role === 'admin'}
                     >
@@ -351,7 +351,7 @@ const AdminDashboard = () => {
                       )}
                       <button
                         className="btn btn-sm"
-                        style={{ background: 'rgba(139,26,26,0.2)', color: '#e87070' }}
+                        style={{ background: 'rgba(139,26,26,0.2)', color: 'var(--danger)' }}
                         onClick={async () => {
                           await api.patch(`/admin/reports/${r._id}`, { status: 'reviewed' });
                           setReports(prev => prev.filter(x => x._id !== r._id));

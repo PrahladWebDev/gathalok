@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { openAuthModal } from '../../store/slices/uiSlice';
 import toast from 'react-hot-toast';
+import ThemeToggle from './ThemeToggle';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -14,10 +15,14 @@ const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
+  const { pathname } = useLocation();
+  // At the top of the home page the bar lies on the dark banner, so it keeps its light text there in both themes.
+  const onBanner = pathname === '/' && !scrolled && !mobileOpen;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
@@ -46,7 +51,7 @@ const Navbar = () => {
   ];
 
   return (
-    <nav className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`}>
+    <nav className={`navbar ${scrolled || mobileOpen ? 'navbar--scrolled' : ''}`} data-theme={onBanner ? 'dark' : undefined}>
       <div className="navbar__inner container">
         {/* Logo */}
         <Link to="/" className="navbar__logo">
@@ -71,6 +76,7 @@ const Navbar = () => {
 
         {/* Right: Auth / User */}
         <div className="navbar__actions">
+          <ThemeToggle />
           {user ? (
             <div className="navbar__profile" ref={profileRef}>
               <button
@@ -80,9 +86,9 @@ const Navbar = () => {
               >
                 {user.avatar?.url
                   ? <img src={user.avatar.url} alt={user.name} className="navbar__avatar-img" />
-                  : <div className="navbar__avatar-fallback">{user.name[0].toUpperCase()}</div>
+                  : <div className="navbar__avatar-fallback">{(user.name || '?')[0].toUpperCase()}</div>
                 }
-                <span className="navbar__username">{user.name.split(' ')[0]}</span>
+                <span className="navbar__username">{(user.name || '').split(' ')[0]}</span>
                 <span className="navbar__chevron">{profileOpen ? '▲' : '▾'}</span>
               </button>
 
@@ -143,6 +149,9 @@ const Navbar = () => {
               {l.label}
             </NavLink>
           ))}
+          {(user?.role === 'contributor' || user?.role === 'admin') && (
+            <NavLink to="/contribute" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Submit a story</NavLink>
+          )}
           {!user && (
             <div className="navbar__mobile-auth">
               <button className="btn btn-ghost btn-full" onClick={() => { dispatch(openAuthModal('login')); setMobileOpen(false); }}>Sign In</button>

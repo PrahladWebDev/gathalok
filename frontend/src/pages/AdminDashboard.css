@@ -120,16 +120,16 @@
   transition: background var(--transition);
 }
 .admin__table-row:last-child { border-bottom: none; }
-.admin__table-row:hover { background: rgba(240,234,214,0.03); }
+.admin__table-row:hover { background: var(--hover); }
 .admin__table-row--blocked { opacity: 0.6; }
 
 .admin__user-info { display: flex; align-items: center; gap: 0.875rem; }
 .admin__user-avatar {
   width: 36px; height: 36px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--surface-2), var(--gold));
+  background: linear-gradient(135deg, var(--gold-fill-3), var(--gold-fill));
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-display); font-weight: 700; font-size: 0.875rem;
-  color: var(--ink); flex-shrink: 0;
+  color: var(--on-gold); flex-shrink: 0;
 }
 .admin__user-name { font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600; color: var(--ash); }
 .admin__user-email { font-family: var(--font-ui); font-size: 0.7rem; color: var(--muted); }
@@ -188,8 +188,8 @@
   border-radius: var(--radius-sm);
 }
 .admin__report-type--story   { background: rgba(183,140,62,0.15); color: var(--gold-light); }
-.admin__report-type--comment { background: rgba(80,120,200,0.15); color: #80a0e0; }
-.admin__report-type--user    { background: rgba(139,26,26,0.15);  color: #e87070; }
+.admin__report-type--comment { background: rgba(80,120,200,0.15); color: var(--tone-sky); }
+.admin__report-type--user    { background: rgba(139,26,26,0.15);  color: var(--danger); }
 .admin__report-reason {
   font-family: var(--font-ui);
   font-size: 0.8125rem;

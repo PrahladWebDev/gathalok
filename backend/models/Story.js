@@ -35,6 +35,10 @@ const storySchema = new mongoose.Schema({
     required: [true, 'Full story is required'],
     minlength: [100, 'Story must be at least 100 characters'],
   },
+  // The same story with its full formatting, made by the website editor. fullStory keeps a simple
+  // version of it, so the phone and desktop apps can go on reading the old field.
+  // Not loaded in lists, because it can be large. Ask for it with .select('+storyHtml').
+  storyHtml: { type: String, default: '', select: false, maxlength: [400000, 'This story is too long'] },
   origin: { type: String, default: '' },        // historical origin
   significance: { type: String, default: '' },  // cultural significance
 
@@ -88,6 +92,8 @@ storySchema.index({ title: 'text', shortDescription: 'text', tags: 'text', alter
 storySchema.pre('save', async function (next) {
   if (!this.isModified('title')) return next();
   let slug = slugify(this.title, { lower: true, strict: true });
+  // A title in Hindi or another script can leave nothing, and an empty address cannot be opened.
+  if (slug.length < 2) slug = `tale-${this._id.toString().slice(-8)}`;
   const existing = await this.constructor.findOne({ slug });
   if (existing && existing._id.toString() !== this._id.toString()) {
     slug = `${slug}-${Date.now()}`;

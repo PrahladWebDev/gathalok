@@ -20,7 +20,7 @@ const VOICES = [
 ];
 
 const PROCESS = [
-  { icon: '📖', step: 'Read', desc: 'Explore 500+ verified stories from every corner of the world.' },
+  { icon: '📖', step: 'Read', desc: 'Explore reviewed stories from every corner of the world.' },
   { icon: '✍️', step: 'Contribute', desc: 'Submit a legend from your region, family, or culture.' },
   { icon: '🔍', step: 'Review', desc: 'Our editorial team verifies and contextualises each story.' },
   { icon: '🌍', step: 'Preserve', desc: 'Approved stories join the living archive forever.' },
@@ -127,9 +127,11 @@ const Home = () => {
   const [statsVisible, setStatsVisible] = useState(false);
   const [countryCounts, setCountryCounts] = useState({});
 
-  const storiesCount = useCounter(statsVisible ? 500 : 0, 1600);
-  const countriesCount = useCounter(statsVisible ? 20 : 0, 1000);
-  const readersCount = useCounter(statsVisible ? 10000 : 0, 2000);
+  // Real numbers from the archive
+  const totalStories = Object.values(countryCounts).reduce((sum, n) => sum + (n || 0), 0);
+  const totalCountries = Object.values(countryCounts).filter(n => n > 0).length;
+  const storiesCount = useCounter(statsVisible ? totalStories : 0, 1600);
+  const countriesCount = useCounter(statsVisible ? totalCountries : 0, 1000);
 
   useEffect(() => {
     dispatch(fetchFeatured());
@@ -205,7 +207,7 @@ const Home = () => {
               </h1>
 
               <p className="lp-hero__subtitle">
-                Discover <Typewriter /> from 20+ countries around the world —<br className="lp-hero__br"/>
+                Discover <Typewriter /> from countries around the world —<br className="lp-hero__br"/>
                 preserved by the communities who lived them.
               </p>
 
@@ -238,18 +240,13 @@ const Home = () => {
       <div className="lp-stats" ref={statsRef}>
         <div className="container lp-stats__inner">
           <div className="lp-stats__item">
-            <span className="lp-stats__num">{storiesCount.toLocaleString()}+</span>
+            <span className="lp-stats__num">{storiesCount.toLocaleString()}</span>
             <span className="lp-stats__label">Stories Archived</span>
           </div>
           <div className="lp-stats__sep" />
           <div className="lp-stats__item">
             <span className="lp-stats__num">{countriesCount}</span>
             <span className="lp-stats__label">Countries Covered</span>
-          </div>
-          <div className="lp-stats__sep" />
-          <div className="lp-stats__item">
-            <span className="lp-stats__num">{readersCount.toLocaleString()}+</span>
-            <span className="lp-stats__label">Monthly Readers</span>
           </div>
           <div className="lp-stats__sep" />
           <div className="lp-stats__item">

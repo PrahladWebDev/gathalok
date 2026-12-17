@@ -20,8 +20,8 @@
   height: 46px;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, var(--gold-light), var(--gold));
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--gold-fill-2), var(--gold-fill));
+  color: var(--on-gold);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;

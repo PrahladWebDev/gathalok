@@ -208,8 +208,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, var(--gold), var(--saffron));
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--gold-fill-2), #DE8A2E);
+  color: var(--on-gold);
   font-family: var(--font-ui);
   font-size: 0.9375rem;
   font-weight: 700;
@@ -223,7 +223,7 @@
 .lp-hero__cta-primary:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 32px rgba(183,140,62,0.45);
-  color: var(--ink);
+  color: var(--on-gold);
 }
 .lp-hero__cta-arrow { transition: transform 0.2s ease; }
 .lp-hero__cta-primary:hover .lp-hero__cta-arrow { transform: translateX(4px); }
@@ -434,7 +434,7 @@
   align-items: center;
   justify-content: center;
   border: 2px solid rgba(255,255,255,0.35);
-  background: radial-gradient(circle at 50% 30%, var(--cat, var(--gold)), #000);
+  background: radial-gradient(circle at 50% 30%, var(--cat, var(--gold)), #0d0a1a);
   box-shadow: 0 0 30px 3px var(--cat, var(--gold));
   box-shadow: 0 0 30px 3px color-mix(in srgb, var(--cat, #b78c3e) 55%, transparent);
   transition: box-shadow 0.3s ease, transform 0.3s ease;
@@ -546,7 +546,7 @@
   font-family: var(--font-display);
   font-size: 3.5rem;
   font-weight: 900;
-  color: rgba(183,140,62,0.1);
+  color: rgba(183,140,62,0.16);
   line-height: 1;
   position: absolute;
   top: 1.25rem; right: 1.25rem;
@@ -641,8 +641,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, var(--gold), var(--saffron));
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--gold-fill-2), #DE8A2E);
+  color: var(--on-gold);
   font-family: var(--font-ui);
   font-size: 1rem;
   font-weight: 700;
@@ -658,7 +658,7 @@
 .lp-cta__btn-primary:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 40px rgba(183,140,62,0.5);
-  color: var(--ink);
+  color: var(--on-gold);
 }
 .lp-cta__btn-secondary {
   display: inline-flex;
@@ -738,4 +738,21 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-hero__title-gold, .lp-voices__mandala, .lp-cta__mandala,
   .lp-states__track { animation: none; }
+}
+
+/* ─── Section heads, first trending card, phone ───────────── */
+.lp-section__header:not(.lp-section__header--center) { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 1rem; }
+.lp-section__header:not(.lp-section__header--center) .lp-section__label { grid-column: 1 / -1; }
+.lp-trending__cell > * { height: 100%; }
+@media (min-width: 1025px) {
+  .lp-trending__cell--0 .story-card { display: flex; flex-direction: column; }
+  .lp-trending__cell--0 .story-card__image-wrap { flex: 1; min-height: 0; aspect-ratio: auto; }
+}
+@media (max-width: 640px) {
+  .lp-section { padding: 3.75rem 0; }
+  .lp-stats__inner { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .lp-stats__sep { display: none; }
+  .lp-stats__item { padding: 1.25rem 0.35rem; }
+  .lp-stats__label { letter-spacing: 0.04em; text-align: center; }
+  .lp-hero__search-btn { justify-content: center; text-align: center; }
 }

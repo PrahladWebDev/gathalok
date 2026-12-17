@@ -18,7 +18,7 @@
 .settings__back:hover { color: var(--gold-light); }
 .settings__title { font-size: 2rem; margin: 0; }
 
-.settings__body { padding-top: 2rem; display: flex; gap: 2.5rem; align-items: flex-start; }
+.container.settings__body { padding-top: 2rem; display: flex; gap: 2.5rem; align-items: flex-start; }
 
 /* Tabs (sidebar on desktop) */
 .settings__tabs {
@@ -80,9 +80,9 @@
 .settings__avatar img { width: 100%; height: 100%; object-fit: cover; }
 .settings__avatar-fallback {
   width: 100%; height: 100%;
-  background: linear-gradient(135deg, var(--gold), var(--crimson));
+  background: linear-gradient(135deg, var(--gold-fill-2), #C4622E);
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--ink);
+  font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--on-gold);
 }
 .settings__avatar-info { display: flex; flex-direction: column; gap: 0.5rem; }
 
@@ -103,7 +103,7 @@
   pointer-events: none;
   z-index: 1;
 }
-.settings__input-prefixed { padding-left: 1.75rem; }
+.form-input.settings__input-prefixed { padding-left: 1.75rem; }
 
 .settings__char-count {
   font-family: var(--font-ui);
@@ -113,7 +113,7 @@
   margin-top: 0.25rem;
 }
 .settings__hint { font-family: var(--font-ui); font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
-.settings__error { font-family: var(--font-ui); font-size: 0.8rem; color: #e87070; margin-bottom: 0.75rem; }
+.settings__error { font-family: var(--font-ui); font-size: 0.8rem; color: var(--danger); margin-bottom: 0.75rem; }
 
 /* Role */
 .settings__role-section {}
@@ -123,11 +123,11 @@
 
 /* Danger */
 .settings__danger-zone { border-color: rgba(139, 26, 26, 0.3); }
-.settings__danger-title { color: #e87070; }
+.settings__danger-title { color: var(--danger); }
 .settings__danger-btn {
   background: rgba(139, 26, 26, 0.15);
   border: 1px solid rgba(139, 26, 26, 0.4);
-  color: #e87070;
+  color: var(--danger);
   padding: 0.5rem 1.25rem;
   border-radius: var(--radius-md);
   font-family: var(--font-ui);

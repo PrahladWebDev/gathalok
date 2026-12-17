@@ -5,11 +5,15 @@
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0D0A1A" />
-    <meta name="description" content="GathaLok — India's folklore archive. Discover ghost stories, mythological creatures, tribal legends and sacred places from every state of India." />
-    <meta property="og:title" content="GathaLok — Voices of Ancient Bharat" />
-    <meta property="og:description" content="Discover India's ghost stories, myths, legends and sacred places." />
+    <meta name="description" content="GathaLok is an archive of world folklore. Read ghost stories, myths, tribal legends and tales of sacred places from many countries." />
+    <meta property="og:title" content="GathaLok — Voices of the World" />
+    <meta property="og:description" content="Read ghost stories, myths, legends and tales of sacred places from many countries." />
     <meta property="og:type" content="website" />
-    <title>GathaLok — Voices of Ancient Bharat</title>
+    <script>
+      // Sets the chosen theme before anything is drawn, so a light page never flashes dark first.
+      (function () { var t = null; try { t = localStorage.getItem('gathalok_theme'); } catch (e) {} t = t === 'light' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); if (t === 'light') document.querySelector('meta[name=theme-color]').setAttribute('content', '#F0EBDC'); })();
+    </script>
+    <title>GathaLok — Voices of the World</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run GathaLok.</noscript>
