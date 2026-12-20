@@ -22,6 +22,7 @@ const Explore = () => {
   const search   = searchParams.get('search')   || '';
   const country  = searchParams.get('country')  || '';
   const category = searchParams.get('category') || '';
+  const tag      = searchParams.get('tag')      || '';
   const sort     = searchParams.get('sort')      || '-createdAt';
   const page     = Number(searchParams.get('page') || 1);
 
@@ -32,11 +33,15 @@ const Explore = () => {
   // Sync local input if URL param changes externally (e.g. clear filters)
   useEffect(() => { setSearchInput(search); }, [search]);
 
+  // Uses the newest URL (not the one from when the key was pressed), so a
+  // filter picked while the search box is still waiting is not lost.
   const updateParam = (key, value) => {
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set(key, value); else next.delete(key);
-    next.delete('page');
-    setSearchParams(next);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value) next.set(key, value); else next.delete(key);
+      next.delete('page');
+      return next;
+    });
   };
 
   const handleSearchChange = (e) => {
@@ -48,36 +53,45 @@ const Explore = () => {
     }, 500);
   };
 
+  // Every request gets a number; an answer for an older number is ignored,
+  // so a slow earlier search can never replace the newer results.
+  const reqId = useRef(0);
   const fetchStories = useCallback(async () => {
+    const id = ++reqId.current;
     setLoading(true);
     try {
       const params = { page, limit: 12, sort };
       if (search) params.search = search;
       if (country) params.country = country;
       if (category) params.category = category;
+      if (tag) params.tag = tag;
       const res = await api.get('/stories', { params });
+      if (id !== reqId.current) return;
       setStories(res.data.data);
       setPagination(res.data.pagination);
     } catch (_) {
+      if (id !== reqId.current) return;
       setStories([]);
     }
     setLoading(false);
-  }, [search, country, category, sort, page]);
+  }, [search, country, category, tag, sort, page]);
 
   useEffect(() => {
     fetchStories();
   }, [fetchStories]);
 
   const setPage = (p) => {
-    const next = new URLSearchParams(searchParams);
-    next.set('page', p);
-    setSearchParams(next);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('page', p);
+      return next;
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const clearFilters = () => setSearchParams({});
 
-  const hasFilters = search || country || category || sort !== '-createdAt';
+  const hasFilters = search || country || category || tag || sort !== '-createdAt';
 
   return (
     <div className="explore">
@@ -163,6 +177,7 @@ const Explore = () => {
                 {search   && <span className="explore__filter-chip">🔍 "{search}" <button onClick={() => updateParam('search', '')}>✕</button></span>}
                 {country  && <span className="explore__filter-chip">📍 {country} <button onClick={() => updateParam('country', '')}>✕</button></span>}
                 {category && <span className="explore__filter-chip">🏷 {CATEGORIES.find(c => c.slug === category)?.name || category} <button onClick={() => updateParam('category', '')}>✕</button></span>}
+                {tag      && <span className="explore__filter-chip">#{tag} <button onClick={() => updateParam('tag', '')}>✕</button></span>}
               </div>
             )}
 

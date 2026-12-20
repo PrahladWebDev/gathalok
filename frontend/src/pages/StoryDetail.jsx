@@ -35,16 +35,37 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
   const [replies, setReplies] = React.useState([]);
   const [showReplies, setShowReplies] = React.useState(false);
   const [loadingReplies, setLoadingReplies] = React.useState(false);
+  const [repliesLoaded, setRepliesLoaded] = React.useState(false);
+  const [replyCount, setReplyCount] = React.useState(comment.replyCount || 0);
+
+  const fetchReplies = async () => {
+    setLoadingReplies(true);
+    try {
+      const res = await api.get(`/comments/${storyId}`, { params: { parent: comment._id, limit: 50 } });
+      setReplies(res.data.data || []);
+      setRepliesLoaded(true);
+      setShowReplies(true);
+    } catch { toast.error('Failed to load replies.'); }
+    setLoadingReplies(false);
+  };
 
   const loadReplies = async () => {
     if (showReplies) { setShowReplies(false); return; }
-    setLoadingReplies(true);
-    try {
-      const res = await api.get(`/comments/${storyId}`, { params: { parent: comment._id } });
-      setReplies(res.data.data || []);
-      setShowReplies(true);
-    } catch {}
-    setLoadingReplies(false);
+    if (repliesLoaded) { setShowReplies(true); return; }
+    fetchReplies();
+  };
+
+  // Likes and deletes of replies update this comment's own list.
+  const likeReply = async (id) => {
+    const count = await onLike(id);
+    if (typeof count === 'number') setReplies(prev => prev.map(r => (r._id === id ? { ...r, likeCount: count } : r)));
+  };
+  const deleteReply = async (id) => {
+    const ok = await onDelete(id);
+    if (ok) {
+      setReplies(prev => prev.filter(r => r._id !== id));
+      setReplyCount(n => Math.max(0, n - 1));
+    }
   };
 
   const submitReply = async (e) => {
@@ -53,8 +74,10 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
     setReplyLoading(true);
     try {
       const res = await api.post(`/comments/${storyId}`, { content: replyText, parent: comment._id });
-      setReplies(prev => [res.data.data, ...prev]);
-      setShowReplies(true);
+      setReplyCount(n => n + 1);
+      // Older replies not fetched yet: load them all (the new one is included).
+      if (repliesLoaded) { setReplies(prev => [res.data.data, ...prev]); setShowReplies(true); }
+      else await fetchReplies();
       setReplyText('');
       setShowReplyBox(false);
       if (onReply) onReply(comment._id);
@@ -86,9 +109,9 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
               ↩ Reply
             </button>
           )}
-          {comment.replyCount > 0 && depth === 0 && (
+          {replyCount > 0 && depth === 0 && (
             <button className="comment__show-replies-btn" onClick={loadReplies} disabled={loadingReplies}>
-              {loadingReplies ? '…' : showReplies ? `▲ Hide replies` : `▼ ${comment.replyCount} repl${comment.replyCount === 1 ? 'y' : 'ies'}`}
+              {loadingReplies ? '…' : showReplies ? `▲ Hide replies` : `▼ ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'}`}
             </button>
           )}
           {userId && userId !== comment.author?._id && (
@@ -125,8 +148,8 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
               <CommentItem
                 key={r._id}
                 comment={r}
-                onLike={onLike}
-                onDelete={onDelete}
+                onLike={likeReply}
+                onDelete={deleteReply}
                 onReport={onReport}
                 userId={userId}
                 storyId={storyId}
@@ -151,6 +174,11 @@ const StoryDetail = () => {
   const [likesCount, setLikesCount] = useState(0);
   const [userRating, setUserRating] = useState(0);
   const [comments, setComments] = useState([]);
+  const [commentPage, setCommentPage] = useState(1);
+  const [commentPages, setCommentPages] = useState(1);
+  const [commentTotal, setCommentTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [zoom, setZoom] = useState(null);             // gallery picture shown large
   const [commentText, setCommentText] = useState('');
   const [commentLoading, setCommentLoading] = useState(false);
   const [reportModal, setReportModal] = useState(null); // { targetId, targetType }
@@ -175,23 +203,48 @@ const StoryDetail = () => {
     window.scrollTo(0, 0);
   }, [slug, dispatch]);
 
+  // Comments come 20 at a time; "Load more comments" asks for the next page.
+  const loadComments = async (storyId, pageNum) => {
+    const r = await api.get(`/comments/${storyId}`, { params: { page: pageNum, limit: 20 } });
+    const list = r.data.data || [];
+    setComments(prev => (pageNum === 1 ? list : [...prev, ...list.filter(c => !prev.some(p => p._id === c._id))]));
+    setCommentPage(pageNum);
+    setCommentPages(r.data.pagination?.pages || 1);
+  };
+
+  const loadMoreComments = async () => {
+    if (loadingMore || commentPage >= commentPages) return;
+    setLoadingMore(true);
+    try { await loadComments(story._id, commentPage + 1); } catch { toast.error('Failed to load comments.'); }
+    setLoadingMore(false);
+  };
+
   useEffect(() => {
     if (!story?._id) return;
-    // Load comments
-    api.get(`/comments/${story._id}`).then(r => setComments(r.data.data || [])).catch(() => {});
-    // Init likes from story
+    loadComments(story._id, 1).catch(() => {});
+    setCommentTotal(story.totalComments || 0);
     setLikesCount(story.likesCount || 0);
-    if (user) {
-      setLiked(story.likes?.some(id => id === user._id || id?.toString() === user._id?.toString()) || false);
-    }
-    // Load user's rating
-    if (user) {
-      api.get(`/ratings/${story._id}/me`).then(r => setUserRating(r.data.data?.value || 0)).catch(() => {});
-      api.get('/bookmarks').then(r => {
-        setBookmarked(r.data.data?.some(b => b.story?._id === story._id || b.story === story._id));
-      }).catch(() => {});
-    }
+    if (!user) { setLiked(false); setBookmarked(false); setUserRating(0); return; }
+    // The server now sends what this reader did with the tale. Older servers
+    // don't, so fall back to asking (once, not the whole bookmark list when possible).
+    if (typeof story.isLiked === 'boolean') setLiked(story.isLiked);
+    else setLiked(story.likes?.some(id => id === user._id || id?.toString() === user._id?.toString()) || false);
+    if (typeof story.userRating === 'number') setUserRating(story.userRating);
+    else api.get(`/ratings/${story._id}/me`).then(r => setUserRating(r.data.data?.value || 0)).catch(() => {});
+    if (typeof story.isBookmarked === 'boolean') setBookmarked(story.isBookmarked);
+    else api.get('/bookmarks').then(r => {
+      setBookmarked(r.data.data?.some(b => b.story?._id === story._id || b.story === story._id));
+    }).catch(() => {});
   }, [story?._id, user]);
+
+  // Gallery picture: Escape closes it, and the page behind does not scroll.
+  useEffect(() => {
+    if (!zoom) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setZoom(null); };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [zoom]);
 
   const handleBookmark = async () => {
     if (!user) return dispatch(openAuthModal('login'));
@@ -229,6 +282,7 @@ const StoryDetail = () => {
     try {
       const res = await api.post(`/comments/${story._id}`, { content: commentText });
       setComments(prev => [res.data.data, ...prev]);
+      setCommentTotal(n => n + 1);
       setCommentText('');
       toast.success('Comment posted!');
     } catch { toast.error('Failed to post comment.'); }
@@ -243,15 +297,19 @@ const StoryDetail = () => {
         ? { ...c, likeCount: res.data.likeCount }
         : c
       ));
-    } catch {}
+      return res.data.likeCount;
+    } catch { return undefined; }
   };
 
   const handleDeleteComment = async (commentId) => {
+    if (!window.confirm('Delete this comment? This cannot be undone.')) return false;
     try {
       await api.delete(`/comments/${commentId}`);
       setComments(prev => prev.filter(c => c._id !== commentId));
+      setCommentTotal(n => Math.max(0, n - 1));
       toast.success('Comment deleted.');
-    } catch { toast.error('Failed to delete.'); }
+      return true;
+    } catch { toast.error('Failed to delete.'); return false; }
   };
 
   const handleReport = (targetId, targetType) => {
@@ -353,7 +411,7 @@ const StoryDetail = () => {
             <span>📍 {story.country}</span>
             <span>👁 {story.views?.toLocaleString()} views</span>
             <span>★ {story.averageRating?.toFixed(1) || 'Unrated'} ({story.totalRatings || 0} ratings)</span>
-            <span>💬 {story.totalComments || 0} comments</span>
+            <span>💬 {commentTotal} comments</span>
           </div>
         </div>
       </div>
@@ -440,7 +498,13 @@ const StoryDetail = () => {
                 <div className="story-detail__gallery">
                   {story.images.map((img, i) => (
                     <div key={i} className="story-detail__gallery-item">
-                      <img src={img.url} alt={img.caption || `Image ${i + 1}`} />
+                      <img
+                        src={img.url}
+                        alt={img.caption || `Image ${i + 1}`}
+                        loading="lazy"
+                        style={{ cursor: 'zoom-in' }}
+                        onClick={() => setZoom({ src: img.url, alt: img.caption || `Image ${i + 1}`, caption: img.caption })}
+                      />
                       {img.caption && <p className="story-detail__gallery-caption">{img.caption}</p>}
                     </div>
                   ))}
@@ -483,7 +547,7 @@ const StoryDetail = () => {
             {/* Comments */}
             <div className="story-detail__section" id="comments">
               <h2 className="story-detail__section-title">
-                Community Discussion ({story.totalComments || comments.length})
+                Community Discussion ({commentTotal})
               </h2>
 
               {/* Comment form */}
@@ -526,10 +590,16 @@ const StoryDetail = () => {
                       onLike={handleLike}
                       onDelete={handleDeleteComment}
                       onReport={handleReport}
+                      onReply={() => setCommentTotal(n => n + 1)}
                       userId={user?._id}
                       storyId={story._id}
                     />
                   ))
+                )}
+                {commentPage < commentPages && (
+                  <button type="button" className="btn btn-ghost btn-sm" style={{ margin: '1rem auto 0', display: 'flex' }} onClick={loadMoreComments} disabled={loadingMore}>
+                    {loadingMore ? 'Loading…' : 'Load more comments'}
+                  </button>
                 )}
               </div>
             </div>
@@ -547,7 +617,7 @@ const StoryDetail = () => {
                   ✎ Edit Story
                 </Link>
               )}
-              {user && (
+              {user && !(story.contributor && user._id === story.contributor._id) && (
                 <button
                   className="story-detail__action-btn story-detail__action-btn--report"
                   onClick={() => handleReport(story._id, 'story')}
@@ -612,6 +682,15 @@ const StoryDetail = () => {
         </div>
       </div>
     </div>
+
+      {/* Gallery picture, large (same look as pictures inside the tale) */}
+      {zoom && (
+        <div className="sc-zoom" role="dialog" aria-modal="true" aria-label={zoom.alt || 'Picture'} onClick={() => setZoom(null)}>
+          <button type="button" className="sc-zoom__close" aria-label="Close" autoFocus>✕</button>
+          <img src={zoom.src} alt={zoom.alt} />
+          {zoom.caption && <p>{zoom.caption}</p>}
+        </div>
+      )}
 
       {/* Report Modal */}
       {reportModal && (

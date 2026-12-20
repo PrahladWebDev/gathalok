@@ -8,6 +8,7 @@ import store from './store';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import AuthModal from './components/common/AuthModal';
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 // Pages
 import Home          from './pages/Home';
@@ -130,9 +131,11 @@ const AppShell = () => {
 
 // ─── Root ─────────────────────────────────────────────────
 const App = () => (
-  <Provider store={store}>
-    <AppShell />
-  </Provider>
+  <ErrorBoundary>
+    <Provider store={store}>
+      <AppShell />
+    </Provider>
+  </ErrorBoundary>
 );
 
 export default App;
