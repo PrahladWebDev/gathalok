@@ -83,6 +83,8 @@ const storySchema = new mongoose.Schema({
   totalBookmarks: { type: Number, default: 0 },
   likes:          [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   likesCount:     { type: Number, default: 0 },
+  // Set once followers have been told about this story, so a re-approval does not notify twice.
+  followersNotified: { type: Boolean, default: false },
 }, { timestamps: true });
 
 // ─── Indexes ─────────────────────────────────────────────

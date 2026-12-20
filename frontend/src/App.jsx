@@ -24,6 +24,7 @@ import PublicProfile from './pages/PublicProfile';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword  from './pages/ResetPassword';
 import VerifyEmail    from './pages/VerifyEmail';
+import SharedCollection from './pages/SharedCollection';
 
 import './index.css';
 
@@ -71,6 +72,7 @@ const AppShell = () => {
           <Route path="/countries/:countryName" element={<CountryPage />} />
           <Route path="/leaderboard"  element={<Leaderboard />} />
           <Route path="/u/:username"  element={<PublicProfile />} />
+          <Route path="/u/:username/c/:name" element={<SharedCollection />} />
 
           <Route path="/verify-email/:token"  element={<VerifyEmail />} />
           <Route path="/forgot-password"      element={<ForgotPassword />} />

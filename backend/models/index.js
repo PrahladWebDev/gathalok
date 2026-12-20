@@ -53,6 +53,13 @@ const notificationSchema = new mongoose.Schema({
   link:    { type: String, default: '' }, // relative path to navigate
   isRead:  { type: Boolean, default: false, index: true },
 }, { timestamps: true });
+// Every saved notification also goes to the recipient's phones (see utils/push.js).
+notificationSchema.post('save', function (doc) {
+  require('../utils/push').pushNotificationDocs(doc);
+});
+notificationSchema.post('insertMany', function (docs) {
+  require('../utils/push').pushNotificationDocs(docs);
+});
 const Notification = mongoose.model('Notification', notificationSchema);
 
 // ─── Achievement ──────────────────────────────────────────

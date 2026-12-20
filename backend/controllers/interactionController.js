@@ -21,7 +21,7 @@ exports.getBookmarks = async (req, res) => {
     const saved = req.user.bookmarkCollections || [];
     const collections = [...new Set(['All Bookmarks', ...derived, ...saved])];
 
-    res.json({ success: true, data: bookmarks, collections });
+    res.json({ success: true, data: bookmarks, collections, sharedCollections: req.user.sharedCollections || [] });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch bookmarks.' });
   }
@@ -98,6 +98,28 @@ exports.deleteCollection = async (req, res) => {
     res.json({ success: true, message: 'Collection deleted.' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to delete collection.' });
+  }
+};
+
+// PATCH /bookmarks/collections/:name/share  { shared: true|false }
+// A shared collection can be read by anyone at /users/:username/collections/:name.
+exports.shareCollection = async (req, res) => {
+  try {
+    const name = decodeURIComponent(req.params.name || '').trim();
+    if (!name) return res.status(400).json({ success: false, message: 'Invalid collection name.' });
+    const shared = req.body?.shared !== false;
+    const update = shared
+      ? { $addToSet: { sharedCollections: name, ...(name !== 'All Bookmarks' && { bookmarkCollections: name }) } }
+      : { $pull: { sharedCollections: name } };
+    const user = await User.findByIdAndUpdate(req.user._id, update, { new: true }).select('username sharedCollections');
+    res.json({
+      success: true,
+      shared,
+      sharedCollections: user.sharedCollections,
+      message: shared ? 'Anyone with the link can now see this collection.' : 'This collection is private again.',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to update the collection.' });
   }
 };
 

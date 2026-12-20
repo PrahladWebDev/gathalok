@@ -13,6 +13,22 @@ const tellInvalid = (err, res) => {
   return true;
 };
 
+// ─── Helper: reading streak (days in a row, India time) ───
+const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const bumpStreak = async (user) => {
+  const today = dayKey();
+  const s = user.readingStreak || {};
+  if (s.lastDay === today) return;
+  const yesterday = dayKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  const current = s.lastDay === yesterday ? (s.current || 0) + 1 : 1;
+  await User.updateOne({ _id: user._id }, {
+    readingStreak: { current, best: Math.max(current, s.best || 0), lastDay: today },
+  });
+};
+
+// Rough length of a tale, from its plain text: short < 3 min, medium 3–8, long > 8 (at ~200 words/min).
+const LENGTH_CHARS = { short: [0, 3500], medium: [3500, 9500], long: [9500, Infinity] };
+
 // ─── Helper: compute & update story rating ────────────────
 const updateStoryRating = async (storyId) => {
   const ratings = await Rating.find({ story: storyId });
@@ -58,6 +74,13 @@ exports.getStories = async (req, res) => {
     if (category) query.category = String(category);
     if (featured) query.isFeatured = true;
     if (tag)      query.tags = String(tag).toLowerCase();
+    const range = LENGTH_CHARS[req.query.length];
+    if (range) {
+      const len = { $strLenCP: { $ifNull: ['$fullStory', ''] } };
+      query.$expr = range[1] === Infinity
+        ? { $gte: [len, range[0]] }
+        : { $and: [{ $gte: [len, range[0]] }, { $lt: [len, range[1]] }] };
+    }
 
     if (search) {
       const regex = new RegExp(escapeRegex(search), 'i');
@@ -151,6 +174,22 @@ exports.getStory = async (req, res) => {
       }
     }
 
+    // What this reader already did with the tale, so the app needs no extra calls.
+    let viewer = {};
+    if (req.user) {
+      bumpStreak(req.user).catch(() => {});
+      const [mark, rating] = await Promise.all([
+        Bookmark.findOne({ user: req.user._id, story: story._id }).select('collection').lean(),
+        Rating.findOne({ user: req.user._id, story: story._id }).select('value').lean(),
+      ]);
+      viewer = {
+        isLiked: story.likes.some((id) => id.toString() === req.user._id.toString()),
+        isBookmarked: !!mark,
+        bookmarkCollection: mark?.collection || null,
+        userRating: rating?.value || 0,
+      };
+    }
+
     // Related stories
     const related = await Story.find({
       status: 'approved',
@@ -161,7 +200,7 @@ exports.getStory = async (req, res) => {
       .limit(4)
       .lean();
 
-    res.json({ success: true, data: { ...story.toObject(), related } });
+    res.json({ success: true, data: { ...story.toObject(), ...viewer, related } });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch story.' });
   }
@@ -425,6 +464,23 @@ exports.reviewStory = async (req, res) => {
       checkAndAwardAchievements(story.contributor._id).catch(() => {});
     }
 
+    // Tell the contributor's followers about a newly published tale (once per tale).
+    if (status === 'approved' && !story.followersNotified) {
+      await Story.updateOne({ _id: story._id }, { followersNotified: true });
+      const { Follow } = require('../models/index');
+      const followers = await Follow.find({ following: story.contributor._id }).select('follower').lean();
+      if (followers.length) {
+        await Notification.insertMany(followers.map((f) => ({
+          recipient: f.follower,
+          sender: story.contributor._id,
+          type: 'announcement',
+          title: `New tale from ${story.contributor.name}`,
+          message: `"${story.title}" is now on GathaLok.`,
+          link: `/stories/${story.slug}`,
+        })));
+      }
+    }
+
     // Notify contributor
     const messages = {
       approved: `🎉 Your story "${story.title}" has been approved and is now live!`,
@@ -459,6 +515,28 @@ exports.getTrending = async (req, res) => {
     res.json({ success: true, data: stories });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch trending.' });
+  }
+};
+
+// ─── GET /stories/daily ───────────────────────────────────
+// One tale per day, the same for everyone; it changes at midnight India time.
+exports.getDaily = async (req, res) => {
+  try {
+    const query = { status: 'approved' };
+    const total = await Story.countDocuments(query);
+    if (!total) return res.json({ success: true, data: null });
+    const day = dayKey();
+    // Simple stable hash of the date, so the order does not follow creation dates.
+    let h = 0;
+    for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const story = await Story.findOne(query)
+      .sort('_id')
+      .skip(h % total)
+      .populate('contributor', 'name username avatar')
+      .lean();
+    res.json({ success: true, day, data: story });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to fetch the tale of the day.' });
   }
 };
 

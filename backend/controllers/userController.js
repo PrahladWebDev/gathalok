@@ -198,3 +198,63 @@ exports.unfollowUser = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to unfollow user.' });
   }
 };
+
+// ─── POST /users/push-token  { token } ────────────────────
+// The app sends its Expo push token after the user allows notifications.
+// A token belongs to one phone, so it is first removed from any other account.
+exports.savePushToken = async (req, res) => {
+  try {
+    const token = String(req.body?.token || '').trim();
+    if (!/^Expo(nent)?PushToken\[.+\]$/.test(token)) {
+      return res.status(400).json({ success: false, message: 'Invalid push token.' });
+    }
+    await User.updateMany({ _id: { $ne: req.user._id }, pushTokens: token }, { $pull: { pushTokens: token } });
+    await User.updateOne({ _id: req.user._id }, { $addToSet: { pushTokens: token } });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to save push token.' });
+  }
+};
+
+// ─── DELETE /users/push-token  { token } (on sign out) ────
+exports.removePushToken = async (req, res) => {
+  try {
+    const token = String(req.body?.token || '').trim();
+    if (token) await User.updateOne({ _id: req.user._id }, { $pull: { pushTokens: token } });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to remove push token.' });
+  }
+};
+
+// ─── GET /users/:username/collections/:name  (shared reading list) ───
+// Works for any user (not only contributors), but only for collections
+// the owner has chosen to share.
+exports.getSharedCollection = async (req, res) => {
+  try {
+    const { Bookmark } = require('../models/index');
+    const name = decodeURIComponent(req.params.name || '').trim();
+    const owner = await User.findOne({ username: String(req.params.username || '').toLowerCase(), isActive: true, isBlocked: false })
+      .select('name username avatar sharedCollections')
+      .lean();
+    if (!owner || !(owner.sharedCollections || []).includes(name)) {
+      return res.status(404).json({ success: false, message: 'This collection is private or does not exist.' });
+    }
+    const query = { user: owner._id };
+    if (name !== 'All Bookmarks') query.collection = name;
+    const marks = await Bookmark.find(query)
+      .populate({ path: 'story', match: { status: 'approved' }, select: 'title slug coverImage country category averageRating views shortDescription' })
+      .sort('-createdAt')
+      .lean();
+    res.json({
+      success: true,
+      data: {
+        name,
+        owner: { name: owner.name, username: owner.username, avatar: owner.avatar },
+        stories: marks.map((m) => m.story).filter(Boolean),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to load the collection.' });
+  }
+};

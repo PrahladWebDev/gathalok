@@ -289,3 +289,103 @@ exports.becomeContributor = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to upgrade role.' });
   }
 };
+
+// ─── Delete Account ───────────────────────────────────────
+// DELETE /api/auth/account  { password }
+// Removes the user and everything that belongs to them: their tales (with
+// those tales' comments, ratings, bookmarks and history), their comments and
+// replies, likes, ratings, bookmarks, reading history, follows, notifications
+// and reports. Counters on other people's tales are corrected as we go.
+exports.deleteAccount = async (req, res) => {
+  try {
+    const { password } = req.body || {};
+    if (!password) return res.status(400).json({ success: false, message: 'Enter your password to delete your account.' });
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) return res.status(404).json({ success: false, message: 'Account not found.' });
+    if (!(await user.matchPassword(password))) {
+      return res.status(401).json({ success: false, message: 'Password is incorrect.' });
+    }
+
+    const Story = require('../models/Story');
+    const Comment = require('../models/Comment');
+    const { Rating, Bookmark, ReadingHistory, Follow, Notification, Report } = require('../models/index');
+    const { cloudinary } = require('../config/cloudinary');
+    const uid = user._id;
+
+    // 1. Their own tales, and everything attached to them.
+    const ownStories = await Story.find({ contributor: uid }).select('_id coverImage images').lean();
+    const ownIds = ownStories.map((s) => s._id);
+    if (ownIds.length) {
+      await Promise.all([
+        Comment.deleteMany({ story: { $in: ownIds } }),
+        Rating.deleteMany({ story: { $in: ownIds } }),
+        Bookmark.deleteMany({ story: { $in: ownIds } }),
+        ReadingHistory.deleteMany({ story: { $in: ownIds } }),
+        Story.deleteMany({ _id: { $in: ownIds } }),
+      ]);
+    }
+
+    // 2. Their comments on other tales, plus replies to those comments.
+    const mine = await Comment.find({ author: uid }).select('_id story parent').lean();
+    const mineIds = mine.map((c) => c._id);
+    const replies = mineIds.length
+      ? await Comment.find({ parent: { $in: mineIds }, author: { $ne: uid } }).select('_id story parent').lean()
+      : [];
+    const gone = [...mine, ...replies];
+    const perStory = {};
+    gone.forEach((c) => { perStory[c.story] = (perStory[c.story] || 0) + 1; });
+    const perParent = {};
+    mine.filter((c) => c.parent).forEach((c) => { perParent[c.parent] = (perParent[c.parent] || 0) + 1; });
+    await Promise.all([
+      ...Object.entries(perStory).map(([sid, n]) => Story.updateOne({ _id: sid }, { $inc: { totalComments: -n } })),
+      ...Object.entries(perParent).map(([pid, n]) => Comment.updateOne({ _id: pid }, { $inc: { replyCount: -n } })),
+    ]);
+    await Comment.deleteMany({ _id: { $in: gone.map((c) => c._id) } });
+
+    // 3. Their likes on tales and comments.
+    await Story.updateMany({ likes: uid }, [
+      { $set: { likes: { $setDifference: ['$likes', [uid]] } } },
+      { $set: { likesCount: { $size: '$likes' } } },
+    ]);
+    await Comment.updateMany({ likes: uid }, [
+      { $set: { likes: { $setDifference: ['$likes', [uid]] } } },
+      { $set: { likeCount: { $size: '$likes' } } },
+    ]);
+
+    // 4. Their ratings — recompute each affected tale's average.
+    const rated = await Rating.find({ user: uid }).distinct('story');
+    await Rating.deleteMany({ user: uid });
+    for (const sid of rated) {
+      const all = await Rating.find({ story: sid }).select('value').lean();
+      const avg = all.length ? all.reduce((s, r) => s + r.value, 0) / all.length : 0;
+      await Story.updateOne({ _id: sid }, { averageRating: Math.round(avg * 10) / 10, totalRatings: all.length });
+    }
+
+    // 5. Bookmarks (fix the counters), history, follows, notifications, reports.
+    const marked = await Bookmark.find({ user: uid }).distinct('story');
+    if (marked.length) await Story.updateMany({ _id: { $in: marked } }, { $inc: { totalBookmarks: -1 } });
+    await Promise.all([
+      Bookmark.deleteMany({ user: uid }),
+      ReadingHistory.deleteMany({ user: uid }),
+      Follow.deleteMany({ $or: [{ follower: uid }, { following: uid }] }),
+      Notification.deleteMany({ $or: [{ recipient: uid }, { sender: uid }] }),
+      Report.deleteMany({ reporter: uid }),
+    ]);
+
+    // 6. Pictures on Cloudinary (best effort) and finally the user.
+    const publicIds = [
+      user.avatar?.publicId,
+      ...ownStories.flatMap((s) => [s.coverImage?.publicId, ...(s.images || []).map((i) => i.publicId)]),
+    ].filter(Boolean);
+    if (cloudinary && publicIds.length) {
+      await Promise.allSettled(publicIds.map((id) => cloudinary.uploader.destroy(id)));
+    }
+    await User.deleteOne({ _id: uid });
+
+    res.json({ success: true, message: 'Your account and all of its data have been deleted.' });
+  } catch (err) {
+    console.error('Delete account failed:', err);
+    res.status(500).json({ success: false, message: 'Could not delete the account. Please try again.' });
+  }
+};

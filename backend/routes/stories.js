@@ -7,6 +7,7 @@ const { toggleLikeStory } = require('../controllers/interactionController');
 router.get('/',              optionalAuth, ctrl.getStories);
 router.get('/trending',      ctrl.getTrending);
 router.get('/featured',      ctrl.getFeatured);
+router.get('/daily',         ctrl.getDaily);
 router.post('/report',       protect, ctrl.reportContent);
 router.get('/id/:id',        protect, ctrl.getStoryById);
 // Specific :id/action routes MUST come before /:slug and /:id wildcards

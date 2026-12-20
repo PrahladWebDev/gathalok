@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "REPLACE_WITH_TEAM_ID.com.gathalok.app",
+        "paths": ["/stories/*", "/countries/*", "/u/*", "/explore", "/map", "/leaderboard", "/verify-email/*", "/reset-password/*"]
+      }
+    ]
+  }
+}

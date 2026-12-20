@@ -61,6 +61,19 @@ const userSchema = new mongoose.Schema({
   // is moved into it.
   bookmarkCollections: [{ type: String, trim: true, maxlength: 60 }],
 
+  // Collections the owner chose to make public (shareable link).
+  sharedCollections: [{ type: String, trim: true, maxlength: 60 }],
+
+  // Expo push tokens of the phones this user is signed in on.
+  pushTokens: { type: [String], default: [], select: false },
+
+  // Days in a row with at least one tale read (day = India time).
+  readingStreak: {
+    current: { type: Number, default: 0 },
+    best:    { type: Number, default: 0 },
+    lastDay: { type: String, default: '' }, // YYYY-MM-DD
+  },
+
   isActive:  { type: Boolean, default: true },
   isBlocked: { type: Boolean, default: false },
 

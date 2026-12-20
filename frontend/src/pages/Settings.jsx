@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Navigate, Link } from 'react-router-dom';
-import { getMe } from '../store/slices/authSlice';
+import { getMe, logout } from '../store/slices/authSlice';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import './Settings.css';
@@ -249,9 +249,20 @@ const Settings = () => {
               </p>
               <button
                 className="btn settings__danger-btn"
-                onClick={() => {
-                  if (window.confirm('Are you sure you want to delete your account? This cannot be undone.')) {
-                    toast.error('Account deletion requires contacting support.');
+                disabled={saving}
+                onClick={async () => {
+                  if (!window.confirm('Delete your account? Your tales, comments, ratings, bookmarks and history will be removed for good. This cannot be undone.')) return;
+                  const password = window.prompt('Enter your password to confirm:');
+                  if (!password) return;
+                  setSaving(true);
+                  try {
+                    await api.delete('/auth/account', { data: { password } });
+                    toast.success('Your account has been deleted.');
+                    dispatch(logout());
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || 'Could not delete the account.');
+                  } finally {
+                    setSaving(false);
                   }
                 }}
               >

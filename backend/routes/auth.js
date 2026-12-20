@@ -16,6 +16,7 @@ router.patch('/me', protect, ctrl.updateProfile);         // alias for Settings
 router.put('/password', protect, ctrl.changePassword);
 router.patch('/password', protect, ctrl.changePassword);  // alias for Settings
 router.post('/become-contributor', protect, ctrl.becomeContributor);
+router.delete('/account', protect, ctrl.deleteAccount);
 router.patch('/become-contributor', protect, ctrl.becomeContributor); // alias
 
 module.exports = router;
