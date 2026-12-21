@@ -400,6 +400,19 @@ const hi = {
   "Outdated only": "केवल पुराने",
   "No translations here": "यहाँ कोई अनुवाद नहीं",
   "Nothing matches these filters.": "इन फ़िल्टरों से कुछ नहीं मिला।",
+  // Translation editor: fill from file
+  "Choose an .html file.": "एक .html फ़ाइल चुनें।",
+  "That file is too big. The limit is 40 MB.": "यह फ़ाइल बहुत बड़ी है। सीमा 40 MB है।",
+  "That file could not be read.": "यह फ़ाइल पढ़ी नहीं जा सकी।",
+  "There is no tale in that file.": "इस फ़ाइल में कोई कथा नहीं है।",
+  "Replace what you have written with the file?": "जो आपने लिखा है, उसे फ़ाइल से बदल दें?",
+  "This file looks like it is in {found}, not {wanted}. Check that you chose the right file.": "यह फ़ाइल {wanted} में नहीं, {found} में लगती है। जाँच लें कि सही फ़ाइल चुनी है।",
+  "{n} pictures in the file are only on the computer that made it. Add them in the story box.": "फ़ाइल की {n} तस्वीरें सिर्फ़ उस कंप्यूटर पर हैं जिस पर इसे बनाया गया। उन्हें कथा वाले बॉक्स में जोड़ें।",
+  "Filled from the file. Check it, then save.": "फ़ाइल से भर दिया गया। जाँचें, फिर सहेजें।",
+  "filled in": "भरा गया",
+  "Have the translation in an .html file? Fill the form from it, or drop the file here.": "अनुवाद .html फ़ाइल में है? उससे फ़ॉर्म भरें, या फ़ाइल यहाँ छोड़ें।",
+  "Use another file": "दूसरी फ़ाइल चुनें",
+  "Fill from file": "फ़ाइल से भरें"
 };
 
 export default hi;

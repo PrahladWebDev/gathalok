@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../utils/api';
 import StoryEditor from '../components/story/StoryEditor';
 import StoryContent from '../components/story/StoryContent';
+import { readTale } from '../components/story/taleFile';
 import { cleanHtml, htmlToText, htmlToWords, storyToHtml } from '../components/story/storyFormat';
 import { useI18n } from '../i18n';
 import './Contribute.css';
@@ -41,7 +42,9 @@ const TranslateStory = () => {
   const [saving, setSaving] = useState('');
   const [uploading, setUploading] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [fileNote, setFileNote] = useState(null);   // what "Fill from file" filled in, and any warnings
   const touched = useRef(false);
+  const editor = useRef(null);
 
   useEffect(() => {
     let on = true;
@@ -111,6 +114,41 @@ const TranslateStory = () => {
     setSaving('');
   };
 
+  // Fills the translation from an .html file, the same file format as "Fill from file" on a new tale.
+  // Only translation fields are taken (country, category and tags belong to the original).
+  const openFile = async (files) => {
+    const file = Array.from(files || [])[0]; if (!file || locked) return;
+    if (!/\.html?$/i.test(file.name) && file.type !== 'text/html') { toast.error(t('Choose an .html file.')); return; }
+    if (file.size > 40 * 1024 * 1024) { toast.error(t('That file is too big. The limit is 40 MB.')); return; }
+    let tale; try { tale = readTale(await file.text()); } catch { toast.error(t('That file could not be read.')); return; }
+    const f = tale.form;
+    if (!tale.storyHtml && !f.title && !f.shortDescription) { toast.error(t('There is no tale in that file.')); return; }
+    const hasText = form.title.trim() || form.shortDescription.trim() || htmlToWords(form.storyHtml).length;
+    if (hasText && !window.confirm(t('Replace what you have written with the file?'))) return;
+
+    const next = {
+      title: f.title || '',
+      shortDescription: f.shortDescription || '',
+      alternativeNames: f.alternativeNames || '',
+      origin: f.origin || '',
+      significance: f.significance || '',
+    };
+    set({ ...next, storyHtml: tale.storyHtml || '' });
+    const lost = tale.storyHtml ? (editor.current?.load(tale.storyHtml) || 0) : 0;
+    if (!tale.storyHtml) setVersion((v) => v + 1);
+
+    const notes = [];
+    if (f.originalLanguage && f.originalLanguage !== lang) {
+      notes.push(t('This file looks like it is in {found}, not {wanted}. Check that you chose the right file.', { found: LANG_NAME[f.originalLanguage], wanted: LANG_NAME[lang] }));
+    }
+    if (lost) notes.push(t('{n} pictures in the file are only on the computer that made it. Add them in the story box.', { n: lost }));
+    const parts = [['title', t('Title')], ['shortDescription', t('Short description')], ['alternativeNames', t('Other names')], ['origin', t('Historical Origin')], ['significance', t('Cultural Significance')]]
+      .filter(([k]) => next[k]).map(([, label]) => label);
+    if (tale.storyHtml) parts.push(t('Story'));
+    setFileNote({ name: file.name, parts, notes });
+    toast.success(t('Filled from the file. Check it, then save.'));
+  };
+
   const removeDraft = async () => {
     if (!window.confirm(t('Delete this draft? This cannot be undone.'))) return;
     setBusy(true);
@@ -158,6 +196,25 @@ const TranslateStory = () => {
           {/* ─── The translation ─── */}
           <section className="translate__col" aria-label={t('Translation')}>
             <p className="translate__label">{t('Translation')} · {LANG_NAME[lang]}</p>
+            {!locked && (
+              <div className="sf-file" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); openFile(e.dataTransfer.files); }}>
+                <div className="sf-file__text" role="status">
+                  {fileNote ? (
+                    <>
+                      <p><b>{fileNote.name}</b> — {t('filled in')}: {fileNote.parts.join(', ')}</p>
+                      {fileNote.notes.map((n) => <p key={n} className="sf-file__note">{n}</p>)}
+                    </>
+                  ) : (
+                    <p>{t('Have the translation in an .html file? Fill the form from it, or drop the file here.')}</p>
+                  )}
+                </div>
+                <div className="sf-file__act">
+                  <label className="btn btn-ghost btn-sm">{fileNote ? t('Use another file') : t('Fill from file')}
+                    <input type="file" accept=".html,.htm,text/html" onChange={(e) => { const picked = Array.from(e.target.files); e.target.value = ''; openFile(picked); }} />
+                  </label>
+                </div>
+              </div>
+            )}
             <fieldset className="translate__fields" disabled={locked} lang={lang}>
               <div className="form-group"><label className="form-label" htmlFor="t-title">{t('Title')}</label>
                 <input id="t-title" className="form-input" maxLength={150} value={form.title} onChange={(e) => set({ title: e.target.value })} /></div>
@@ -167,7 +224,7 @@ const TranslateStory = () => {
               <div className="form-group"><label className="form-label" htmlFor="t-alt">{t('Other names')} <span className="form-hint">({t('optional')})</span></label>
                 <input id="t-alt" className="form-input" placeholder={t('Separate them with commas')} value={form.alternativeNames} onChange={(e) => set({ alternativeNames: e.target.value })} /></div>
               <div className="form-group"><span className="form-label">{t('Story')}</span>
-                <StoryEditor value={form.storyHtml} version={version} onChange={(storyHtml) => set({ storyHtml })} onBusy={setUploading} /></div>
+                <StoryEditor ref={editor} value={form.storyHtml} version={version} onChange={(storyHtml) => set({ storyHtml })} onBusy={setUploading} /></div>
               <div className="form-group"><label className="form-label" htmlFor="t-origin">{t('Historical Origin')} <span className="form-hint">({t('optional')})</span></label>
                 <textarea id="t-origin" className="form-textarea" rows={3} value={form.origin} onChange={(e) => set({ origin: e.target.value })} /></div>
               <div className="form-group"><label className="form-label" htmlFor="t-sig">{t('Cultural Significance')} <span className="form-hint">({t('optional')})</span></label>
