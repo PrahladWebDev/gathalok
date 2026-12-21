@@ -48,6 +48,12 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
 
   const setTr = (patch) => setTranslation((p) => (p ? { ...p, ...patch } : p));
   const setTrField = (name, value) => setTranslation((p) => (p ? { ...p, form: { ...p.form, [name]: value } } : p));
+  const trField = (name, label, rows = 3, max) => (translation ? (
+    <div className="form-group" lang={translation.lang}>
+      <label className="form-label" htmlFor={`tr-${name}`}>{label} ({translation.lang === 'hi' ? 'हिन्दी' : 'English'})</label>
+      <textarea id={`tr-${name}`} className="form-textarea" rows={rows} maxLength={max} value={translation.form[name] || ''} onChange={(e) => setTrField(name, e.target.value)} />
+    </div>
+  ) : null);
   const trName = translation?.lang === 'hi' ? 'हिन्दी' : 'English';
   const mainName = translation?.lang === 'hi' ? 'English' : 'हिन्दी';
 
@@ -193,7 +199,9 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
             </div>
           )}
           <div className="form-group"><label className="form-label" htmlFor="f-title">Title</label><input className="form-input sf-title" maxLength={160} placeholder="The lady of Bhangarh fort" {...field('title')} />{Err('title')}</div>
+          {trField('title', 'Title', 1, 150)}
           <div className="form-group"><label className="form-label" htmlFor="f-shortDescription">Short description</label><textarea className="form-textarea sf-short" maxLength={400} rows={3} placeholder="One or two lines that make people want to read it" {...field('shortDescription')} /><p className="form-hint-count">{form.shortDescription.length}/400</p>{Err('shortDescription')}</div>
+          {trField('shortDescription', 'Short description', 3, 400)}
           {!editing && (
             <div className="form-group"><label className="form-label" htmlFor="f-originalLanguage">Language of this tale</label>
               <select className="form-select" {...field('originalLanguage')}><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select>
@@ -203,6 +211,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
             <div className="form-group"><label className="form-label" htmlFor="f-country">Country</label><select className="form-select" {...field('country')}><option value="">Choose a country</option>{COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.emoji} {c.name}</option>)}</select>{Err('country')}</div>
             <div className="form-group"><label className="form-label" htmlFor="f-alternativeNames">Other names <span className="form-hint">(optional)</span></label><input className="form-input" placeholder="Separate them with commas" {...field('alternativeNames')} /></div>
           </div>
+          {trField('alternativeNames', 'Other names', 1)}
           <fieldset className="form-group sf-cats" id="f-category" tabIndex={-1}><legend className="form-label">Category</legend>
             <div className="contribute__cat-grid">{CATEGORIES.map((c) => <button key={c.slug} type="button" aria-pressed={form.category === c.slug} className={`contribute__cat-option ${form.category === c.slug ? 'contribute__cat-option--selected' : ''}`} onClick={() => set({ category: c.slug })}><span aria-hidden="true">{c.icon}</span><span>{c.name}</span></button>)}</div>{Err('category')}
           </fieldset>
@@ -224,12 +233,6 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
         </div>
         {translation && (
           <div hidden={tab !== 'tr'} lang={translation.lang}>
-            {[['title', 'Title'], ['shortDescription', 'Short description'], ['alternativeNames', 'Other names'], ['origin', 'Where it comes from'], ['significance', 'Why it matters']].map(([name, label]) => (
-              <div className="form-group" key={name}>
-                <label className="form-label" htmlFor={`tr-${name}`}>{label} ({trName})</label>
-                <textarea id={`tr-${name}`} className="form-textarea" rows={name === 'title' || name === 'alternativeNames' ? 1 : 3} maxLength={name === 'title' ? 150 : name === 'shortDescription' ? 400 : undefined} value={translation.form[name] || ''} onChange={(e) => setTrField(name, e.target.value)} />
-              </div>
-            ))}
             <StoryEditor ref={trEditor} value="" version={0} onChange={(storyHtml) => setTr({ storyHtml })} onBusy={setTrBusy} />
           </div>
         )}
@@ -249,7 +252,9 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
           </div>
           <div className="form-group"><label className="form-label" htmlFor="f-tags">Tags <span className="form-hint">(optional)</span></label><input className="form-input" placeholder="ghost, fort, rajasthan" {...field('tags')} />{form.tags.trim() && <p className="sf-tags">{list(form.tags, ',').map((t, i) => <span key={`${t}${i}`}>#{t.replace(/^#/, '').toLowerCase()}</span>)}</p>}</div>
           <div className="form-group"><label className="form-label" htmlFor="f-origin">Where it comes from <span className="form-hint">(optional)</span></label><textarea className="form-textarea" rows={3} placeholder="When and where was it first told? Which real events are linked to it?" {...field('origin')} /></div>
+          {trField('origin', 'Where it comes from')}
           <div className="form-group"><label className="form-label" htmlFor="f-significance">Why it matters <span className="form-hint">(optional)</span></label><textarea className="form-textarea" rows={3} placeholder="What does this tale mean to the people who tell it?" {...field('significance')} /></div>
+          {trField('significance', 'Why it matters')}
           <div className="form-group"><label className="form-label" htmlFor="f-references">Sources <span className="form-hint">(optional)</span></label><textarea className="form-textarea" rows={3} placeholder="Books, articles or links you used. One on each line." {...field('references')} /></div>
         </section>
       )}
@@ -274,6 +279,8 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
                   <h2>{translation.form.title}</h2>
                   <p className="sf-preview__short">{translation.form.shortDescription}</p>
                   <StoryContent html={cleanHtml(translation.storyHtml)} />
+                  {translation.form.origin && <><h3>Where it comes from</h3><p>{translation.form.origin}</p></>}
+                  {translation.form.significance && <><h3>Why it matters</h3><p>{translation.form.significance}</p></>}
                 </div>
               </article>
             </>
