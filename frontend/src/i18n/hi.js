@@ -412,7 +412,9 @@ const hi = {
   "filled in": "भरा गया",
   "Have the translation in an .html file? Fill the form from it, or drop the file here.": "अनुवाद .html फ़ाइल में है? उससे फ़ॉर्म भरें, या फ़ाइल यहाँ छोड़ें।",
   "Use another file": "दूसरी फ़ाइल चुनें",
-  "Fill from file": "फ़ाइल से भरें"
+  "Fill from file": "फ़ाइल से भरें",
+  "Published.": "प्रकाशित हो गया।",
+  "Publish": "प्रकाशित करें"
 };
 
 export default hi;

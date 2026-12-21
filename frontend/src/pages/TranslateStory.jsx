@@ -106,7 +106,7 @@ const TranslateStory = () => {
       const res = await api.post(`/stories/${id}/translations/${lang}`, payload(submit), { timeout: 60000 });
       touched.current = false;
       setTr(res.data.data);
-      toast.success(submit ? t('Sent for review.') : t('Draft saved.'));
+      toast.success(res.data.data?.status === 'published' ? t('Published.') : submit ? t('Sent for review.') : t('Draft saved.'));
       if (submit) navigate('/profile');
     } catch (err) {
       toast.error(err.response?.data?.message || t('Could not save. Check your connection and try again.'), { duration: 6000 });
@@ -251,7 +251,7 @@ const TranslateStory = () => {
           <p className="sf-state" role="status">{uploading ? t('Uploading {n} pictures', { n: uploading }) : saving ? t('Saving…') : ''}</p>
           {(status === 'draft' || status === 'rejected') && <button type="button" className="btn btn-ghost" onClick={removeDraft} disabled={busy || !!saving}>{t('Delete draft')}</button>}
           <button type="button" className="btn btn-ghost" onClick={() => save(false)} disabled={!!saving || locked}>{saving === 'draft' ? t('Saving…') : t('Save draft')}</button>
-          <button type="button" className="btn btn-gold" onClick={() => save(true)} disabled={!!saving || locked}>{saving === 'submit' ? t('Sending…') : t('Submit for review')}</button>
+          <button type="button" className="btn btn-gold" onClick={() => save(true)} disabled={!!saving || locked}>{saving === 'submit' ? t('Sending…') : user.role === 'admin' ? t('Publish') : t('Submit for review')}</button>
         </div>
       </div>
     </div>

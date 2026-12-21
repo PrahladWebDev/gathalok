@@ -6,6 +6,8 @@ import { openAuthModal } from '../store/slices/uiSlice';
 import { becomeContributor } from '../store/slices/authSlice';
 import toast from 'react-hot-toast';
 import StoryForm from '../components/story/StoryForm';
+import api from '../utils/api';
+import { cleanHtml, htmlToText } from '../components/story/storyFormat';
 import './Contribute.css';
 
 const Gate = ({ title, text, action, onClick, busy }) => (
@@ -35,10 +37,34 @@ const Contribute = () => {
   }
 
   const isAdmin = user.role === 'admin';
-  const onSave = async (payload, status) => {
+  // translation: a second language that came in the same .html file ({ lang, form, storyHtml }), or null.
+  const onSave = async (payload, status, translation) => {
     const res = await dispatch(createStory(payload));
     if (res.meta.requestStatus !== 'fulfilled') throw new Error(res.payload || 'Could not send your story. Try again.');
+    const story = res.payload?.data;
     toast.success(status === 'draft' ? 'Draft saved. You can find it in your profile.' : isAdmin ? 'Your story is live!' : 'Sent for review. We will tell you when it is live.');
+
+    // The tale is saved; now its other-language version. A failure here never loses the tale itself.
+    if (translation && story?._id) {
+      const tr = translation.form;
+      const storyHtml = cleanHtml(translation.storyHtml || '');
+      try {
+        await api.post(`/stories/${story._id}/translations/${translation.lang}`, {
+          title: tr.title || '',
+          shortDescription: tr.shortDescription || '',
+          storyHtml,
+          fullStory: htmlToText(storyHtml),
+          origin: tr.origin || '',
+          significance: tr.significance || '',
+          alternativeNames: (tr.alternativeNames || '').split(',').map((n) => n.trim()).filter(Boolean),
+          submit: status !== 'draft',
+        }, { timeout: 60000 });
+        const name = translation.lang === 'hi' ? 'Hindi' : 'English';
+        toast.success(status === 'draft' ? `${name} version saved as a draft too.` : isAdmin ? `${name} version is live too.` : `${name} version sent for review too.`);
+      } catch (err) {
+        toast.error(`The tale is saved, but its ${translation.lang === 'hi' ? 'Hindi' : 'English'} version was not: ${err.response?.data?.message || 'try again from My Contributions → Add version.'}`, { duration: 8000 });
+      }
+    }
     navigate('/profile');
   };
 

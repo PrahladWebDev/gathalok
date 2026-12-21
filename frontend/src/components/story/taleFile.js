@@ -21,9 +21,33 @@ const textOf = (el) => {
   return c.textContent.replace(/\r/g, '').split('\n').map((l) => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 };
 
+const LANG_OF = (word) => { const w = plain(word || ''); return /^(hi|hindi|हिन्दी|हिंदी)/.test(w) ? 'hi' : /^(en|english)/.test(w) ? 'en' : null; };
+
+// A translation inside the same file: <section data-translation="hi"> … the same data-field parts … </section>
+// Only the parts that can be translated are read (no country, category, tags or cover).
+const TRANSLATABLE = ['title', 'shortDescription', 'alternativeNames', 'origin', 'significance'];
+function readTranslation(section) {
+  const lang = LANG_OF(section.getAttribute('data-translation') || section.getAttribute('lang'));
+  const form = {};
+  TRANSLATABLE.forEach((k) => {
+    const el = section.querySelector(`[data-field="${k}"]`); if (!el) return;
+    let t = textOf(el); if (!MULTI.test(k)) t = t.replace(/\s+/g, ' ');
+    if (LIMITS[k] && t.length > LIMITS[k]) t = t.slice(0, LIMITS[k]).replace(/\s+\S*$/, '');
+    if (t) form[k] = t;
+  });
+  const story = section.querySelector('[data-field="story"]');
+  const storyHtml = story && (story.textContent.trim() || story.querySelector('img')) ? story.innerHTML : '';
+  if (!lang || (!storyHtml && !form.title)) return null;
+  return { lang, form, storyHtml };
+}
+
 export function readTale(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html'); const { body } = doc; const raw = {}; const form = {}; const notes = [];
   doc.querySelectorAll('script, style, noscript, iframe, template').forEach((n) => n.remove());
+
+  // A second language in the same file is taken out first, so it never mixes with the original.
+  let translation = null;
+  body.querySelectorAll('[data-translation]').forEach((sec) => { if (!translation) translation = readTranslation(sec); sec.remove(); });
 
   let story = body.querySelector('[data-field="story"]') || body.querySelector('#story');
   body.querySelectorAll('[data-field]').forEach((el) => { const k = el.dataset.field; if (k in PARTS && k !== 'story' && k !== 'cover' && !raw[k]) raw[k] = textOf(el); });
@@ -56,8 +80,7 @@ export function readTale(html) {
   // of the story itself — mostly Devanagari means Hindi.
   const langWord = plain(form.language || doc.documentElement.getAttribute('lang') || '');
   delete form.language;
-  if (/^(hi|hindi|हिन्दी|हिंदी)/.test(langWord)) form.originalLanguage = 'hi';
-  else if (/^(en|english)/.test(langWord)) form.originalLanguage = 'en';
+  if (LANG_OF(langWord)) form.originalLanguage = LANG_OF(langWord);
   else {
     const words = `${form.title || ''} ${story.textContent || ''}`;
     const dev = (words.match(/[\u0900-\u097F]/g) || []).length; const lat = (words.match(/[A-Za-z]/g) || []).length;
@@ -65,7 +88,11 @@ export function readTale(html) {
   }
 
   const hasStory = !!(story.textContent.trim() || story.querySelector('img'));
-  return { form, storyHtml: hasStory ? story.innerHTML : '', cover: /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);)/i.test(cover) ? cover : '', notes };
+  if (translation && translation.lang === form.originalLanguage) {
+    notes.push('The second language in the file is the same as the tale\'s language, so it was left out.');
+    translation = null;
+  }
+  return { form, storyHtml: hasStory ? story.innerHTML : '', cover: /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);)/i.test(cover) ? cover : '', notes, translation };
 }
 
 const TEMPLATE = `<!DOCTYPE html>
@@ -96,6 +123,19 @@ Second book or link</pre>
 <!-- <img src="https://example.com/picture.jpg"> -->
 <blockquote><p>Something a person in the tale says.</p></blockquote>
 </div>
+
+<!-- Optional: the same tale in the other language. It is saved as the tale's Hindi (or English) version.
+     Use data-translation="hi" when the tale above is English, or "en" when it is Hindi. Delete this part if you don't need it. -->
+<section data-translation="hi">
+<h1 data-field="title">कथा का नाम</h1>
+<p data-field="shortDescription">एक-दो पंक्तियाँ जो लोगों को पढ़ने के लिए उत्सुक करें।</p>
+<p data-field="alternativeNames">दूसरा नाम, तीसरा नाम</p>
+<p data-field="origin">यह कथा सबसे पहले कब और कहाँ सुनाई गई।</p>
+<p data-field="significance">इसे सुनाने वालों के लिए इसका क्या अर्थ है।</p>
+<div data-field="story">
+<p>कथा का पहला अनुच्छेद।</p>
+</div>
+</section>
 </body>
 </html>
 `;

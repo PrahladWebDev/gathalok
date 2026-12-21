@@ -104,16 +104,19 @@ exports.saveTranslation = async (req, res) => {
     tr.set(fields);
     // Whoever saved last is the translator of record. A saved change always needs a new review.
     tr.translatedBy = req.user._id;
-    tr.status = submit ? 'in_review' : 'draft';
+    // An admin's own submission needs no second admin: it goes live at once, like an admin's tale does.
+    const publishNow = submit && req.user.role === 'admin';
+    tr.status = publishNow ? 'published' : submit ? 'in_review' : 'draft';
     tr.sourceVersion = story.contentVersion || 1;
     if (submit) tr.reviewNote = '';
+    if (publishNow) { tr.publishedAt = new Date(); tr.reviewedBy = req.user._id; }
     await tr.save();
 
-    if (submit) notifyAdmins(req, story, lang).catch(() => {});
+    if (submit && !publishNow) notifyAdmins(req, story, lang).catch(() => {});
 
     res.status(isNew ? 201 : 200).json({
       success: true,
-      message: submit ? 'Sent for review.' : 'Draft saved.',
+      message: publishNow ? 'Published.' : submit ? 'Sent for review.' : 'Draft saved.',
       data: view(tr.toObject(), story),
     });
   } catch (err) {

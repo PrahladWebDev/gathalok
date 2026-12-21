@@ -56,3 +56,6 @@
 .sf-file__act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.1rem; } .sf-file [role=alert] .sf-file__act { margin-top: 0.75rem; }
 .sf-file label { position: relative; cursor: pointer; } .sf-file label input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; } .sf-file label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sf-file .sf-link { margin: 0; }
+
+.sf-file__extra { margin-top: 0.45rem !important; color: var(--gold); }
+.sf-file__extra .sf-link { margin-left: 0.25rem; }

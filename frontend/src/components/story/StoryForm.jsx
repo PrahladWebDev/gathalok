@@ -38,6 +38,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
   const [found, setFound] = useState(() => { const k = kept.get(storeKey); return k?.form && JSON.stringify({ ...EMPTY, ...k.form }) !== JSON.stringify({ ...EMPTY, ...start }) ? k : null; });
   const [incoming, setIncoming] = useState(null);            // a tale read from a file, waiting for a yes before it replaces the form
   const [filled, setFilled] = useState(null);                // what the last file gave: { parts, missing, notes }
+  const [translation, setTranslation] = useState(null);      // a second language that came in the same file
   const editor = useRef(null);
   const touched = useRef(false); const top = useRef(null); const latest = useRef(form); latest.current = form;
 
@@ -89,7 +90,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
     // The language a tale is written in is chosen once, when it is created. Translations are made later.
     if (!editing) payload.originalLanguage = form.originalLanguage === 'hi' ? 'hi' : 'en';
     if (!payload.category) delete payload.category;
-    try { touched.current = false; await onSave(payload, status); kept.drop(storeKey); } catch (err) { touched.current = true; keepNow(); toast.error(err.message || 'Could not save. Try again.', { duration: 6000 }); setSaving(''); }
+    try { touched.current = false; await onSave(payload, status, editing ? null : translation); kept.drop(storeKey); } catch (err) { touched.current = true; keepNow(); toast.error(err.message || 'Could not save. Try again.', { duration: 6000 }); setSaving(''); }
   };
 
   const cover = async (files) => {
@@ -103,6 +104,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
     setIncoming(null); setFound(null); setErrors({});
     const has = { ...tale.form, ...(tale.form.originalLanguage && { language: 1 }), ...(tale.storyHtml && { story: 1 }), ...(tale.cover && { cover: 1 }) }; const notes = [...tale.notes];
     set({ ...EMPTY, ...tale.form });
+    setTranslation(editing ? null : tale.translation || null);
     const lost = editor.current?.load(tale.storyHtml) || 0;
     if (lost) notes.push(`${lost === 1 ? 'A picture' : `${lost} pictures`} in the file ${lost === 1 ? 'is' : 'are'} only on the computer that made it. Add ${lost === 1 ? 'it' : 'them'} in step 2.`);
     const report = () => setFilled({ parts: Object.keys(PARTS).filter((k) => has[k]).map((k) => PARTS[k]), missing: Object.keys(PARTS).filter((k) => !has[k]).map((k) => PARTS[k]), notes: [...notes] });
@@ -153,6 +155,13 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
                     {filled ? <p><b>Filled from your file: </b>{filled.parts.join(', ')}.{filled.missing.length > 0 && <> Not in the file: {filled.missing.join(', ')}.</>}</p>
                       : <p><b>Have the whole tale in one .html file?</b> We can fill in every step for you.</p>}
                     {filled?.notes.map((n) => <p key={n} className="sf-file__note">{n}</p>)}
+                    {translation && (
+                      <p className="sf-file__extra">
+                        <b>{translation.lang === 'hi' ? 'हिन्दी version' : 'English version'} found in the file</b>
+                        {translation.form.title ? <> (“{translation.form.title}”)</> : ''} — it will be saved with this tale{isAdmin ? ' and go live with it' : ' and sent for review'}.{' '}
+                        <button type="button" className="sf-link" onClick={() => setTranslation(null)}>Don't add it</button>
+                      </p>
+                    )}
                   </div>
                   <div className="sf-file__act"><label className="btn btn-ghost btn-sm">{filled ? 'Use another file' : 'Fill from file'}<input type="file" accept=".html,.htm,text/html" onChange={(e) => { const picked = Array.from(e.target.files); e.target.value = ''; openFile(picked); }} /></label><button type="button" className="sf-link" onClick={downloadTemplate}>Get an example file</button></div>
                 </>
