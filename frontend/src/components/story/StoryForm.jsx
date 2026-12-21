@@ -39,8 +39,30 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
   const [incoming, setIncoming] = useState(null);            // a tale read from a file, waiting for a yes before it replaces the form
   const [filled, setFilled] = useState(null);                // what the last file gave: { parts, missing, notes }
   const [translation, setTranslation] = useState(null);      // a second language that came in the same file
+  const [tab, setTab] = useState('main');                    // which language is open in step 2
+  const [trLoad, setTrLoad] = useState(0);                   // goes up when a file brings a second language
+  const [trBusy, setTrBusy] = useState(0);
   const editor = useRef(null);
+  const trEditor = useRef(null); const trRaw = useRef('');
   const touched = useRef(false); const top = useRef(null); const latest = useRef(form); latest.current = form;
+
+  const setTr = (patch) => setTranslation((p) => (p ? { ...p, ...patch } : p));
+  const setTrField = (name, value) => setTranslation((p) => (p ? { ...p, form: { ...p.form, [name]: value } } : p));
+  const trName = translation?.lang === 'hi' ? 'हिन्दी' : 'English';
+  const mainName = translation?.lang === 'hi' ? 'English' : 'हिन्दी';
+
+  // Puts the file's second language into its own editor, so it can be checked and its pictures uploaded.
+  useEffect(() => {
+    if (!trLoad) return undefined;
+    let timer; let tries = 0;
+    const run = () => {
+      const lost = trEditor.current?.load(trRaw.current);
+      if (lost === undefined && (tries += 1) < 40) { timer = setTimeout(run, 50); return; }
+      if (lost) toast.error(`${lost} picture(s) in the second language could not be read. Add them in step 2.`, { duration: 8000 });
+    };
+    timer = setTimeout(run, 0);
+    return () => clearTimeout(timer);
+  }, [trLoad]);
 
   const set = useCallback((patch) => {
     touched.current = true;
@@ -76,7 +98,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
 
   const save = async (status) => {
     if (saving) return;
-    if (uploading || coverBusy) { toast('Wait a moment. A picture is still uploading.', { icon: '⏳' }); return; }
+    if (uploading || trBusy || coverBusy) { toast('Wait a moment. A picture is still uploading.', { icon: '⏳' }); return; }
     if (status === 'draft') { if (!form.title.trim()) { show({ title: 'Give the draft a title, so you can find it later.' }); return; } } else { const e = check(); if (Object.keys(e).length) { show(e); return; } }
     setSaving(status);
     const storyHtml = cleanHtml(form.storyHtml);
@@ -104,7 +126,9 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
     setIncoming(null); setFound(null); setErrors({});
     const has = { ...tale.form, ...(tale.form.originalLanguage && { language: 1 }), ...(tale.storyHtml && { story: 1 }), ...(tale.cover && { cover: 1 }) }; const notes = [...tale.notes];
     set({ ...EMPTY, ...tale.form });
-    setTranslation(editing ? null : tale.translation || null);
+    const second = editing ? null : tale.translation || null;
+    setTranslation(second); setTab('main'); setTrBusy(0);
+    if (second) { trRaw.current = second.storyHtml || ''; setTrLoad((n) => n + 1); }
     const lost = editor.current?.load(tale.storyHtml) || 0;
     if (lost) notes.push(`${lost === 1 ? 'A picture' : `${lost} pictures`} in the file ${lost === 1 ? 'is' : 'are'} only on the computer that made it. Add ${lost === 1 ? 'it' : 'them'} in step 2.`);
     const report = () => setFilled({ parts: Object.keys(PARTS).filter((k) => has[k]).map((k) => PARTS[k]), missing: Object.keys(PARTS).filter((k) => !has[k]).map((k) => PARTS[k]), notes: [...notes] });
@@ -158,8 +182,8 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
                     {translation && (
                       <p className="sf-file__extra">
                         <b>{translation.lang === 'hi' ? 'हिन्दी version' : 'English version'} found in the file</b>
-                        {translation.form.title ? <> (“{translation.form.title}”)</> : ''} — it will be saved with this tale{isAdmin ? ' and go live with it' : ' and sent for review'}.{' '}
-                        <button type="button" className="sf-link" onClick={() => setTranslation(null)}>Don't add it</button>
+                        {translation.form.title ? <> (“{translation.form.title}”)</> : ''} — check it in step 2. It will be saved with this tale{isAdmin ? ' and go live with it' : ' and sent for review'}.{' '}
+                        <button type="button" className="sf-link" onClick={() => { setTranslation(null); setTab('main'); setTrBusy(0); }}>Don't add it</button>
                       </p>
                     )}
                   </div>
@@ -187,9 +211,28 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
 
       {/* The editor stays alive while you look at other steps, so undo and running uploads are not lost. */}
       <section className="sf-write" id="f-storyHtml" hidden={step !== 1} tabIndex={-1}>
-        <h2 className="sf-write__title">{form.title || 'Your tale'}</h2>
-        {Err('storyHtml')}
-        <StoryEditor ref={editor} value={form.storyHtml} version={version} onChange={(storyHtml) => set({ storyHtml })} onBusy={setUploading} />
+        {translation && (
+          <div className="sf-foot__in" role="group" aria-label="Language to check">
+            <button type="button" className={`btn btn-sm ${tab === 'main' ? 'btn-gold' : 'btn-ghost'}`} aria-pressed={tab === 'main'} onClick={() => setTab('main')}>{mainName}</button>
+            <button type="button" className={`btn btn-sm ${tab === 'tr' ? 'btn-gold' : 'btn-ghost'}`} aria-pressed={tab === 'tr'} onClick={() => setTab('tr')}>{trName}</button>
+          </div>
+        )}
+        <div hidden={!!translation && tab === 'tr'}>
+          <h2 className="sf-write__title">{form.title || 'Your tale'}</h2>
+          {Err('storyHtml')}
+          <StoryEditor ref={editor} value={form.storyHtml} version={version} onChange={(storyHtml) => set({ storyHtml })} onBusy={setUploading} />
+        </div>
+        {translation && (
+          <div hidden={tab !== 'tr'} lang={translation.lang}>
+            {[['title', 'Title'], ['shortDescription', 'Short description'], ['alternativeNames', 'Other names'], ['origin', 'Where it comes from'], ['significance', 'Why it matters']].map(([name, label]) => (
+              <div className="form-group" key={name}>
+                <label className="form-label" htmlFor={`tr-${name}`}>{label} ({trName})</label>
+                <textarea id={`tr-${name}`} className="form-textarea" rows={name === 'title' || name === 'alternativeNames' ? 1 : 3} maxLength={name === 'title' ? 150 : name === 'shortDescription' ? 400 : undefined} value={translation.form[name] || ''} onChange={(e) => setTrField(name, e.target.value)} />
+              </div>
+            ))}
+            <StoryEditor ref={trEditor} value="" version={0} onChange={(storyHtml) => setTr({ storyHtml })} onBusy={setTrBusy} />
+          </div>
+        )}
       </section>
 
       {step === 2 && (
@@ -223,6 +266,18 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
               <StoryContent html={cleanHtml(form.storyHtml)} />
             </div>
           </article>
+          {translation && (
+            <>
+              <p className="sf-check__intro">{trName} version</p>
+              <article className="sf-preview" lang={translation.lang}>
+                <div className="sf-preview__body">
+                  <h2>{translation.form.title}</h2>
+                  <p className="sf-preview__short">{translation.form.shortDescription}</p>
+                  <StoryContent html={cleanHtml(translation.storyHtml)} />
+                </div>
+              </article>
+            </>
+          )}
           {!ready && <p className="sf-missing">Something is missing. Press the button and we will take you to it.</p>}
         </section>
       )}
@@ -230,7 +285,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
       <div className="sf-foot">
         <div className="sf-foot__in">
           {step > 0 && <button type="button" className="btn btn-ghost" onClick={() => goTo(step - 1)}>Back</button>}
-          <p className="sf-state" role="status">{uploading ? `Uploading ${uploading} ${uploading === 1 ? 'picture' : 'pictures'}` : saving ? 'Saving' : keptAt ? `Kept in this browser at ${keptAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
+          <p className="sf-state" role="status">{uploading + trBusy ? `Uploading ${uploading + trBusy} ${uploading + trBusy === 1 ? 'picture' : 'pictures'}` : saving ? 'Saving' : keptAt ? `Kept in this browser at ${keptAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
           <button type="button" className="btn btn-ghost" onClick={() => save('draft')} disabled={!!saving}>{saving === 'draft' ? 'Saving' : 'Save draft'}</button>
           {step < 3 ? <button type="button" className="btn btn-gold" onClick={() => goTo(step + 1)}>Next</button>
             : <button type="button" className="btn btn-gold" onClick={() => save('pending')} disabled={!!saving}>{saving === 'pending' ? 'Sending' : isAdmin ? 'Publish' : editing ? 'Send for review again' : 'Send for review'}</button>}
