@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
+import { useI18n } from '../i18n';
 import './Notifications.css';
 
 const TYPE_ICONS = {
@@ -21,6 +22,7 @@ const TYPE_ICONS = {
 const NotificationItem = ({ notif, onRead }) => {
   const isUnread = !notif.isRead;
   const icon = TYPE_ICONS[notif.type] || '🔔';
+  const { lang } = useI18n();
 
   const handleClick = () => {
     if (isUnread) onRead([notif._id]);
@@ -40,7 +42,7 @@ const NotificationItem = ({ notif, onRead }) => {
         <p className="notif__title">{notif.title}</p>
         <p className="notif__message">{notif.message}</p>
         <span className="notif__time">
-          {new Date(notif.createdAt).toLocaleDateString('en-IN', {
+          {new Date(notif.createdAt).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
             day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
           })}
         </span>
@@ -58,6 +60,7 @@ const Notifications = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all | unread
+  const { t } = useI18n();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,9 +69,9 @@ const Notifications = () => {
       const res = await api.get('/notifications', { params });
       setNotifications(res.data.data);
       setUnreadCount(res.data.unreadCount);
-    } catch { toast.error('Failed to load notifications.'); }
+    } catch { toast.error(t('Failed to load notifications.')); }
     setLoading(false);
-  }, [filter]);
+  }, [filter, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -94,17 +97,17 @@ const Notifications = () => {
     <div className="notifications-page">
       <div className="notif__header">
         <div className="container">
-          <Link to="/profile" className="notif__back">← Back to Profile</Link>
+          <Link to="/profile" className="notif__back">← {t('Back to Profile')}</Link>
           <div className="notif__header-row">
             <div>
-              <h1 className="notif__title-h1">Notifications</h1>
+              <h1 className="notif__title-h1">{t('Notifications')}</h1>
               {unreadCount > 0 && (
-                <p className="notif__subtitle">{unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}</p>
+                <p className="notif__subtitle">{t(unreadCount === 1 ? '{n} unread notification' : '{n} unread notifications', { n: unreadCount })}</p>
               )}
             </div>
             {unreadCount > 0 && (
               <button className="btn btn-ghost btn-sm" onClick={markAllRead}>
-                ✓ Mark all as read
+                ✓ {t('Mark all as read')}
               </button>
             )}
           </div>
@@ -116,7 +119,7 @@ const Notifications = () => {
                 className={`notif__filter-btn ${filter === f ? 'notif__filter-btn--active' : ''}`}
                 onClick={() => setFilter(f)}
               >
-                {f === 'all' ? 'All' : `Unread${unreadCount ? ` (${unreadCount})` : ''}`}
+                {f === 'all' ? t('All') : `${t('Unread')}${unreadCount ? ` (${unreadCount})` : ''}`}
               </button>
             ))}
           </div>
@@ -127,20 +130,20 @@ const Notifications = () => {
         {loading ? (
           <div className="notif__loading">
             <div className="spinner" />
-            <p>Loading notifications…</p>
+            <p>{t('Loading notifications…')}</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="empty-state" style={{ padding: '6rem 0' }}>
             <div className="icon">🔔</div>
-            <h3>{filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}</h3>
+            <h3>{filter === 'unread' ? t('No unread notifications') : t('No notifications yet')}</h3>
             <p>
               {filter === 'unread'
-                ? "You're all caught up!"
-                : 'You\'ll be notified when your stories get approved, receive comments, or you earn achievements.'}
+                ? t("You're all caught up!")
+                : t("You'll be notified when your stories get approved, receive comments, or you earn achievements.")}
             </p>
             {filter === 'unread' && (
               <button className="btn btn-ghost" onClick={() => setFilter('all')} style={{ marginTop: '1rem' }}>
-                View all notifications
+                {t('View all notifications')}
               </button>
             )}
           </div>

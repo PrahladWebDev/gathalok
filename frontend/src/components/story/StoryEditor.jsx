@@ -6,6 +6,7 @@ import { uploadImage, uploadImageFrom } from '../../utils/uploadImage';
 import { makeExtensions, cleanPaste, TONES, MARKS, SIZES } from './editor/extensions';
 import { countWords, youtubeId } from './storyFormat';
 import Icon from './editor/icons';
+import { useI18n } from '../../i18n';
 import './StoryContent.css';
 import './StoryEditor.css';
 
@@ -22,6 +23,7 @@ const imagesOf = (files) => Array.from(files || []).filter((f) => /^image\//.tes
  *   onBusy     called with the number of pictures that are still uploading
  */
 const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, ref) => {
+  const { t: say } = useI18n();
   const live = useRef({}); live.current = { onChange, onBusy };
   const jobs = useRef(new Map());                  // key -> File or address, until the upload is done
   const shell = useRef(null); const area = useRef(null); const picker = useRef(null); const pickFor = useRef(null);
@@ -57,7 +59,7 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
   /** Puts pictures into the story at once, and uploads them while the writer goes on. */
   const addFiles = useCallback((files, at) => {
     const list = imagesOf(files); const editor = editorRef.current;
-    if (!list.length) { if (files?.length) toast.error('Only pictures can be added here.'); return; }
+    if (!list.length) { if (files?.length) toast.error(say('Only pictures can be added here.')); return; }
     const nodes = list.map((file) => { serial += 1; const key = `u${Date.now()}${serial}`; const local = URL.createObjectURL(file); jobs.current.set(key, { file, local }); return { type: 'image', attrs: { src: local, upload: key } }; });
     const { state } = editor; let pos = at;
     if (pos === undefined) {                                    // at the cursor: after this paragraph, or in its place if it is empty
@@ -75,10 +77,10 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
 
   /* ─── The editor ───────────────────────────────────────── */
   const editor = useEditor({
-    extensions: makeExtensions('Write your tale here, or paste it from Word, Google Docs or any website. Drop pictures anywhere.'),
+    extensions: makeExtensions(say('Write your tale here, or paste it from Word, Google Docs or any website. Drop pictures anywhere.')),
     content: value || '',
     editorProps: {
-      attributes: { class: 'prose story-content se-area', 'aria-label': 'Your story', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true' },
+      attributes: { class: 'prose story-content se-area', 'aria-label': say('Your story'), role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true' },
       handlePaste: (view, e) => {
         const d = e.clipboardData; const files = imagesOf(d?.files);
         if (files.length && !/<(?:p|img|table|h\d|li|div)\b/i.test(d.getData('text/html').replace(/<img[^>]*>/i, ''))) { addFiles(files); return true; }     // a screenshot or one copied picture
@@ -177,26 +179,26 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
   /* ─── Toolbar ──────────────────────────────────────────── */
   const go = () => editor.chain().focus(); const is = (n, a) => editor.isActive(n, a); const inTable = is('table'); const look = editor.getAttributes('look');
   const align = editor.getAttributes(is('heading') ? 'heading' : 'paragraph').align || 'left'; const words = countWords(editor.getText({ blockSeparator: ' ' }));
-  const T = ({ icon, label, keys, run: act, on, off, text }) => (
+  const T = ({ icon, label: en, keys, run: act, on, off, text: enText }) => { const label = say(en); const text = enText && say(enText); return (
     <button type="button" className={`se-tool ${on ? 'is-on' : ''} ${text ? 'has-text' : ''}`} title={keys ? `${label} (${keys})` : label} aria-label={label} aria-pressed={on === undefined ? undefined : !!on} disabled={off}
       onMouseDown={(e) => e.preventDefault()} onClick={act}><Icon name={icon} />{text}</button>
-  );
-  const Pop = ({ name, icon, label, on, children, text }) => (
+  ); };
+  const Pop = ({ name, icon, label: en, on, children, text }) => { const label = say(en); return (
     <span className="se-popwrap"><button type="button" data-pop className={`se-tool ${on || pop?.name === name ? 'is-on' : ''} ${text ? 'has-text' : ''}`} title={label} aria-label={label} aria-expanded={pop?.name === name} onMouseDown={(e) => e.preventDefault()} onClick={() => setPop(pop?.name === name ? null : { name })}><Icon name={icon} />{text}</button>
       {pop?.name === name && <div className="se-pop">{children}</div>}</span>
-  );
+  ); };
   const style = is('heading', { level: 3 }) ? 'h3' : is('heading', { level: 4 }) ? 'h4' : 'p';
   const listItem = () => (editor.can().sinkListItem('listItem'));
 
   return (
     <div className={`se ${full ? 'se--full' : ''}`} ref={shell}>
-      <div className="se-bar" role="toolbar" aria-label="Story tools">
+      <div className="se-bar" role="toolbar" aria-label={say('Story tools')}>
         <div className="se-group">{T({ icon: 'undo', label: 'Undo', keys: `${KEY}Z`, run: () => go().undo().run(), off: !editor.can().undo() })}{T({ icon: 'redo', label: 'Redo', keys: `${KEY}Y`, run: () => go().redo().run(), off: !editor.can().redo() })}</div>
         <div className="se-group">
-          <select className="se-style" aria-label="Text style" value={style} onChange={(e) => { const v = e.target.value; if (v === 'p') go().setParagraph().run(); else go().setHeading({ level: Number(v[1]) }).run(); }}>
-            <option value="p">Normal text</option><option value="h3">Heading</option><option value="h4">Small heading</option>
+          <select className="se-style" aria-label={say('Text style')} value={style} onChange={(e) => { const v = e.target.value; if (v === 'p') go().setParagraph().run(); else go().setHeading({ level: Number(v[1]) }).run(); }}>
+            <option value="p">{say('Normal text')}</option><option value="h3">{say('Heading')}</option><option value="h4">{say('Small heading')}</option>
           </select>
-          <select className="se-style se-style--size" aria-label="Text size" value={look.size || ''} onChange={(e) => go().setLook({ size: e.target.value || null }).run()}>{SIZES.map(([v, t]) => <option key={t} value={v}>{t}</option>)}</select>
+          <select className="se-style se-style--size" aria-label={say('Text size')} value={look.size || ''} onChange={(e) => go().setLook({ size: e.target.value || null }).run()}>{SIZES.map(([v, nm]) => <option key={nm} value={v}>{say(nm)}</option>)}</select>
         </div>
         <div className="se-group">
           {T({ icon: 'bold', label: 'Bold', keys: `${KEY}B`, on: is('bold'), run: () => go().toggleBold().run() })}
@@ -205,8 +207,8 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
           {T({ icon: 'strike', label: 'Strike through', on: is('strike'), run: () => go().toggleStrike().run() })}
           {T({ icon: 'sup', label: 'Raised text', on: is('superscript'), run: () => go().unsetSubscript().toggleSuperscript().run() })}
           {T({ icon: 'sub', label: 'Lowered text', on: is('subscript'), run: () => go().unsetSuperscript().toggleSubscript().run() })}
-          {Pop({ name: 'tone', icon: 'color', label: 'Text colour', on: !!look.tone, children: <div className="se-swatches">{[['', 'No colour'], ...TONES].map(([v, t]) => <button key={t} type="button" className="se-swatch" title={t} aria-label={t} aria-pressed={(look.tone || '') === v} onClick={() => { go().setLook({ tone: v || null }).run(); setPop(null); }}><span data-tone={v || undefined}>A</span></button>)}</div> })}
-          {Pop({ name: 'mark', icon: 'highlight', label: 'Highlight', on: is('highlight'), children: <div className="se-swatches">{[['', 'No highlight'], ...MARKS].map(([v, t]) => <button key={t} type="button" className="se-swatch" title={t} aria-label={t} onClick={() => { if (v) go().setMark('highlight', { mark: v }).run(); else go().unsetMark('highlight').run(); setPop(null); }}>{v ? <mark data-mark={v}>A</mark> : <span>A</span>}</button>)}</div> })}
+          {Pop({ name: 'tone', icon: 'color', label: 'Text colour', on: !!look.tone, children: <div className="se-swatches">{[['', 'No colour'], ...TONES].map(([v, nm]) => <button key={nm} type="button" className="se-swatch" title={say(nm)} aria-label={say(nm)} aria-pressed={(look.tone || '') === v} onClick={() => { go().setLook({ tone: v || null }).run(); setPop(null); }}><span data-tone={v || undefined}>A</span></button>)}</div> })}
+          {Pop({ name: 'mark', icon: 'highlight', label: 'Highlight', on: is('highlight'), children: <div className="se-swatches">{[['', 'No highlight'], ...MARKS].map(([v, nm]) => <button key={nm} type="button" className="se-swatch" title={say(nm)} aria-label={say(nm)} onClick={() => { if (v) go().setMark('highlight', { mark: v }).run(); else go().unsetMark('highlight').run(); setPop(null); }}>{v ? <mark data-mark={v}>A</mark> : <span>A</span>}</button>)}</div> })}
         </div>
         <div className="se-group">{['left', 'center', 'right', 'justify'].map((a) => <React.Fragment key={a}>{T({ icon: a, label: { left: 'Align left', center: 'Align centre', right: 'Align right', justify: 'Even edges' }[a], on: align === a, run: () => go().setAlign(a === 'left' ? null : a).run() })}</React.Fragment>)}</div>
         <div className="se-group">
@@ -219,10 +221,10 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
           {T({ icon: 'divider', label: 'Line between scenes', run: () => go().setHorizontalRule().run() })}
         </div>
         <div className="se-group">
-          {Pop({ name: 'link', icon: 'link', label: 'Link', on: is('link'), children: <AskUrl label="Link address" start={editor.getAttributes('link').href || ''} placeholder="https://" action="Add link" remove={is('link') ? () => { go().extendMarkRange('link').unsetLink().run(); setPop(null); } : null}
-            done={(u) => { const href = /^(https?:|mailto:)/i.test(u) ? u : /^\S+@\S+\.\w+$/.test(u) ? `mailto:${u}` : `https://${u}`; if (!/^(https?:\/\/[^\s.]+\.\S+|mailto:\S+)$/i.test(href)) return 'Enter a full address, like https://example.com'; if (editor.state.selection.empty && !is('link')) go().insertContent([{ type: 'text', text: u, marks: [{ type: 'link', attrs: { href } }] }, { type: 'text', text: ' ' }]).run(); else go().extendMarkRange('link').setLink({ href }).run(); setPop(null); return ''; }} /> })}
+          {Pop({ name: 'link', icon: 'link', label: 'Link', on: is('link'), children: <AskUrl say={say} label="Link address" start={editor.getAttributes('link').href || ''} placeholder="https://" action="Add link" remove={is('link') ? () => { go().extendMarkRange('link').unsetLink().run(); setPop(null); } : null}
+            done={(u) => { const href = /^(https?:|mailto:)/i.test(u) ? u : /^\S+@\S+\.\w+$/.test(u) ? `mailto:${u}` : `https://${u}`; if (!/^(https?:\/\/[^\s.]+\.\S+|mailto:\S+)$/i.test(href)) return say('Enter a full address, like https://example.com'); if (editor.state.selection.empty && !is('link')) go().insertContent([{ type: 'text', text: u, marks: [{ type: 'link', attrs: { href } }] }, { type: 'text', text: ' ' }]).run(); else go().extendMarkRange('link').setLink({ href }).run(); setPop(null); return ''; }} /> })}
           {T({ icon: 'image', label: 'Add pictures', text: 'Picture', run: () => pick((f) => addFiles(f)) })}
-          {Pop({ name: 'video', icon: 'video', label: 'Add a YouTube video', children: <AskUrl label="YouTube link" placeholder="https://youtu.be/…" action="Add video" done={(u) => { const id = youtubeId(u); if (!id) return 'Paste a YouTube link.'; if (pop.pos !== undefined) insertAt(pop.pos, [{ type: 'video', attrs: { id } }]); else go().insertContent([{ type: 'video', attrs: { id } }, { type: 'paragraph' }]).run(); setPop(null); return ''; }} /> })}
+          {Pop({ name: 'video', icon: 'video', label: 'Add a YouTube video', children: <AskUrl say={say} label="YouTube link" placeholder="https://youtu.be/…" action="Add video" done={(u) => { const id = youtubeId(u); if (!id) return say('Paste a YouTube link.'); if (pop.pos !== undefined) insertAt(pop.pos, [{ type: 'video', attrs: { id } }]); else go().insertContent([{ type: 'video', attrs: { id } }, { type: 'paragraph' }]).run(); setPop(null); return ''; }} /> })}
           {T({ icon: 'table', label: 'Add a table', off: inTable, run: () => go().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() })}
         </div>
         <div className="se-group se-group--end">
@@ -230,9 +232,9 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
           {T({ icon: full ? 'small' : 'full', label: full ? 'Leave full screen' : 'Full screen', run: () => { setFull(!full); go().run(); } })}
         </div>
         {inTable && (
-          <div className="se-table" role="group" aria-label="Table tools">
-            <b>Table</b>
-            {[['Row above', 'addRowBefore'], ['Row below', 'addRowAfter'], ['Delete row', 'deleteRow'], ['Column before', 'addColumnBefore'], ['Column after', 'addColumnAfter'], ['Delete column', 'deleteColumn'], ['Delete table', 'deleteTable']].map(([t, c]) => <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go()[c]().run()}>{t}</button>)}
+          <div className="se-table" role="group" aria-label={say('Table tools')}>
+            <b>{say('Table')}</b>
+            {[['Row above', 'addRowBefore'], ['Row below', 'addRowAfter'], ['Delete row', 'deleteRow'], ['Column before', 'addColumnBefore'], ['Column after', 'addColumnAfter'], ['Delete column', 'deleteColumn'], ['Delete table', 'deleteTable']].map(([nm, c]) => <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go()[c]().run()}>{say(nm)}</button>)}
           </div>
         )}
       </div>
@@ -242,15 +244,15 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
           <EditorContent editor={editor} />
           {gap && (
             <div className={`se-gap ${gap.open ? 'is-open' : ''}`} style={{ top: gap.top }}>
-              <button type="button" className="se-gap__plus" aria-label="Add something here" aria-expanded={!!gap.open} onMouseDown={(e) => e.preventDefault()} onClick={() => setGap({ ...gap, open: !gap.open })}><Icon name="plus" /></button>
+              <button type="button" className="se-gap__plus" aria-label={say('Add something here')} aria-expanded={!!gap.open} onMouseDown={(e) => e.preventDefault()} onClick={() => setGap({ ...gap, open: !gap.open })}><Icon name="plus" /></button>
               {gap.open && (
                 <div className="se-gap__menu">
-                  <button type="button" onClick={() => { const { pos } = gap; setGap(null); pick((f) => addFiles(f, pos)); }}><Icon name="image" />Picture</button>
-                  <button type="button" data-pop onClick={() => askVideo(gap.pos)}><Icon name="video" />Video</button>
-                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'paragraph' }])}><Icon name="justify" />Text</button>
-                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'heading', attrs: { level: 3 } }])}><Icon name="color" />Heading</button>
-                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'blockquote', content: [{ type: 'paragraph' }] }])}><Icon name="quote" />Quote</button>
-                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'horizontalRule' }])}><Icon name="divider" />Line</button>
+                  <button type="button" onClick={() => { const { pos } = gap; setGap(null); pick((f) => addFiles(f, pos)); }}><Icon name="image" />{say('Picture')}</button>
+                  <button type="button" data-pop onClick={() => askVideo(gap.pos)}><Icon name="video" />{say('Video')}</button>
+                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'paragraph' }])}><Icon name="justify" />{say('Text')}</button>
+                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'heading', attrs: { level: 3 } }])}><Icon name="color" />{say('Heading')}</button>
+                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'blockquote', content: [{ type: 'paragraph' }] }])}><Icon name="quote" />{say('Quote')}</button>
+                  <button type="button" onClick={() => insertAt(gap.pos, [{ type: 'horizontalRule' }])}><Icon name="divider" />{say('Line')}</button>
                 </div>
               )}
             </div>
@@ -261,23 +263,23 @@ const StoryEditor = React.forwardRef(({ value, version = 0, onChange, onBusy }, 
       <BubbleMenu editor={editor} tippyOptions={{ duration: 120, maxWidth: 'none' }} shouldShow={({ editor: ed, from, to }) => from !== to && ed.isEditable && !ed.isActive('image') && !ed.isActive('video') && ed.state.doc.textBetween(from, to).trim().length > 0}>
         <div className="se-bubble">
           {T({ icon: 'bold', label: 'Bold', on: is('bold'), run: () => go().toggleBold().run() })}{T({ icon: 'italic', label: 'Italic', on: is('italic'), run: () => go().toggleItalic().run() })}{T({ icon: 'underline', label: 'Underline', on: is('underline'), run: () => go().toggleUnderline().run() })}
-          <span className="se-sep" /><button type="button" className={`se-tool has-text ${style === 'h3' ? 'is-on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => go().toggleHeading({ level: 3 }).run()}>Heading</button>{T({ icon: 'quote', label: 'Quote', on: is('blockquote'), run: () => go().toggleBlockquote().run() })}
+          <span className="se-sep" /><button type="button" className={`se-tool has-text ${style === 'h3' ? 'is-on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => go().toggleHeading({ level: 3 }).run()}>{say('Heading')}</button>{T({ icon: 'quote', label: 'Quote', on: is('blockquote'), run: () => go().toggleBlockquote().run() })}
         </div>
       </BubbleMenu>
 
-      <div className="se-foot"><span>{words.toLocaleString()} {words === 1 ? 'word' : 'words'}</span><span className="se-foot__tip">Move between two paragraphs and press <b>+</b> to add a picture there. You can also drop or paste pictures.</span></div>
+      <div className="se-foot"><span>{say(words === 1 ? '{n} word' : '{n} words', { n: words.toLocaleString() })}</span><span className="se-foot__tip">{say('Move between two paragraphs and press + to add a picture there. You can also drop or paste pictures.')}</span></div>
       <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => { const f = Array.from(e.target.files || []); pickFor.current?.(f); pickFor.current = null; }} />
     </div>
   );
 });
 
-const AskUrl = ({ label, start = '', placeholder, action, done, remove }) => {
+const AskUrl = ({ say = (x) => x, label, start = '', placeholder, action, done, remove }) => {
   const [v, setV] = useState(start); const [bad, setBad] = useState('');
   const submit = () => { if (v.trim()) setBad(done(v.trim()) || ''); };
   return (
-    <div className="se-ask"><label>{label}<input autoFocus type="text" inputMode="url" value={v} placeholder={placeholder} onChange={(e) => { setV(e.target.value); setBad(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }} /></label>
+    <div className="se-ask"><label>{say(label)}<input autoFocus type="text" inputMode="url" value={v} placeholder={placeholder} onChange={(e) => { setV(e.target.value); setBad(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }} /></label>
       {bad && <p role="alert">{bad}</p>}
-      <div><button type="button" className="btn btn-gold btn-sm" onClick={submit}>{action}</button>{remove && <button type="button" className="btn btn-ghost btn-sm" onClick={remove}>Remove</button>}</div></div>
+      <div><button type="button" className="btn btn-gold btn-sm" onClick={submit}>{say(action)}</button>{remove && <button type="button" className="btn btn-ghost btn-sm" onClick={remove}>{say('Remove')}</button>}</div></div>
   );
 };
 

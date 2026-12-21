@@ -432,7 +432,7 @@ const StoryDetail = () => {
             <span>/</span>
             <Link to="/explore">{t('Explore')}</Link>
             <span>/</span>
-            <Link to={`/countries/${encodeURIComponent(story.country)}`}>{story.country}</Link>
+            <Link to={`/countries/${encodeURIComponent(story.country)}`}>{t(story.country)}</Link>
             <span>/</span>
             <span>{story.title}</span>
           </nav>
@@ -471,7 +471,7 @@ const StoryDetail = () => {
           )}
 
           <div className="story-detail__info-row">
-            <span>📍 {story.country}</span>
+            <span>📍 {t(story.country)}</span>
             <span>👁 {story.views?.toLocaleString()} {t('views')}</span>
             <span>★ {story.averageRating?.toFixed(1) || t('Unrated')} ({story.totalRatings || 0} {t('ratings')})</span>
             <span>💬 {commentTotal} {t('comments')}</span>
@@ -707,7 +707,7 @@ const StoryDetail = () => {
                 to={`/explore?country=${encodeURIComponent(story.country)}`}
                 className="story-detail__action-btn"
               >
-                🗺 {t('More from')} {story.country}
+                🗺 {t('More from')} {t(story.country)}
               </Link>
             </div>
 
@@ -715,7 +715,7 @@ const StoryDetail = () => {
             <div className="story-detail__info-card">
               <h4>{t('Story Details')}</h4>
               <dl className="story-detail__info-list">
-                <dt>{t('Country')}</dt><dd>{story.country}</dd>
+                <dt>{t('Country')}</dt><dd>{t(story.country)}</dd>
                 <dt>{t('Category')}</dt><dd>{getCategory(story.category)?.icon} {t(getCategory(story.category)?.name || '')}</dd>
                 <dt>{t('Views')}</dt><dd>{story.views?.toLocaleString()}</dd>
                 <dt>{t('Rating')}</dt><dd>★ {story.averageRating?.toFixed(1) || 'N/A'}</dd>
@@ -735,7 +735,7 @@ const StoryDetail = () => {
                     />
                     <div>
                       <p className="story-detail__related-title">{r.title}</p>
-                      <p className="story-detail__related-meta">📍 {r.country}</p>
+                      <p className="story-detail__related-meta">📍 {t(r.country)}</p>
                     </div>
                   </Link>
                 ))}

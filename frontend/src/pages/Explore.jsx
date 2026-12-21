@@ -144,7 +144,7 @@ const Explore = () => {
                 <select className="form-select" value={country} onChange={e => updateParam('country', e.target.value)}>
                   <option value="">{t('All Countries')}</option>
                   {COUNTRIES.map(c => (
-                    <option key={c.code} value={c.name}>{c.emoji} {c.name}</option>
+                    <option key={c.code} value={c.name}>{c.emoji} {t(c.name)}</option>
                   ))}
                 </select>
               </div>
@@ -177,7 +177,7 @@ const Explore = () => {
             {hasFilters && (
               <div className="explore__active-filters">
                 {search   && <span className="explore__filter-chip">🔍 "{search}" <button onClick={() => updateParam('search', '')}>✕</button></span>}
-                {country  && <span className="explore__filter-chip">📍 {country} <button onClick={() => updateParam('country', '')}>✕</button></span>}
+                {country  && <span className="explore__filter-chip">📍 {t(country)} <button onClick={() => updateParam('country', '')}>✕</button></span>}
                 {category && <span className="explore__filter-chip">🏷 {t(CATEGORIES.find(c => c.slug === category)?.name || category)} <button onClick={() => updateParam('category', '')}>✕</button></span>}
                 {tag      && <span className="explore__filter-chip">#{tag} <button onClick={() => updateParam('tag', '')}>✕</button></span>}
               </div>

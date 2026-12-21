@@ -319,7 +319,7 @@ const Home = () => {
                       height="19"
                       onError={e => { e.currentTarget.style.display = 'none'; }}
                     />
-                    <span className="lp-state-card__name">{country.name}</span>
+                    <span className="lp-state-card__name">{t(country.name)}</span>
                   </span>
                   <span className="lp-state-card__arrow">→</span>
                 </Link>

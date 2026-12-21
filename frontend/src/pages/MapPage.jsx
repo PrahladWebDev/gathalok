@@ -6,6 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { COUNTRIES, COUNTRY_GEOJSON_NAMES } from '../assets/data/countries';
 import api from '../utils/api';
+import { useI18n } from '../i18n';
 import './MapPage.css';
 
 // Fix leaflet default icon paths broken by webpack
@@ -55,6 +56,8 @@ function makeMarkerIcon(count, isSelected) {
 
 const MapPage = () => {
   const theme = useSelector(s => s.ui.theme);
+  const { t, lang } = useI18n();
+  const tales = (n) => t(n === 1 ? '{n} tale' : '{n} tales', { n });
   const [countryStats,    setCountryStats]    = useState({});
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [countryStories,  setCountryStories]  = useState([]);
@@ -94,13 +97,18 @@ const MapPage = () => {
     setSelectedCountry(country);
     setLoadingStories(true);
     try {
-      const res = await api.get(`/countries/${encodeURIComponent(country.name)}`);
+      const res = await api.get(`/countries/${encodeURIComponent(country.name)}`, { params: { lang } });
       setCountryStories(res.data.data.stories || []);
     } catch (_) {
       setCountryStories([]);
     }
     setLoadingStories(false);
-  }, []);
+  }, [lang]);
+
+  // Switching the site language reloads the open country's stories in that language.
+  useEffect(() => {
+    if (selectedCountry) handleCountryClick(selectedCountry);
+  }, [lang]);
 
   // Style each GeoJSON polygon
   const geoStyle = useCallback((feature) => {
@@ -149,25 +157,27 @@ const MapPage = () => {
     layer.bindTooltip(
       `<div class="map-tooltip">
         <span class="map-tooltip__flag">${country.emoji}</span>
-        <strong>${country.name}</strong>
-        <span>${count} ${count === 1 ? 'tale' : 'tales'}</span>
+        <strong>${t(country.name)}</strong>
+        <span>${tales(count)}</span>
       </div>`,
       { sticky: true, className: 'map-leaflet-tooltip', direction: 'top' }
     );
-  }, [countryStats, selectedCountry, handleCountryClick]);
+  }, [countryStats, selectedCountry, handleCountryClick, t]);
 
+  // Search matches the English and the Hindi country name.
+  const q = searchQuery.trim().toLowerCase();
   const filteredCountries = COUNTRIES.filter(c =>
-    c.name.toLowerCase().includes(searchQuery.toLowerCase())
+    !q || c.name.toLowerCase().includes(q) || t(c.name).toLowerCase().includes(q)
   );
 
   return (
     <div className="map-page">
       <div className="map-page__header">
         <div className="container">
-          <p className="section-eyebrow">Interactive</p>
-          <h1 className="map-page__title">World Folklore Map</h1>
+          <p className="section-eyebrow">{t('Interactive')}</p>
+          <h1 className="map-page__title">{t('World Folklore Map')}</h1>
           <p className="map-page__subtitle">
-            Click any country on the map to explore its myths, ghosts, and legends.
+            {t('Click any country on the map to explore its myths, ghosts, and legends.')}
           </p>
         </div>
       </div>
@@ -195,7 +205,7 @@ const MapPage = () => {
             {/* Country polygons */}
             {worldGeoJSON && (
               <GeoJSON
-                key={`${selectedCountry?.code}-${JSON.stringify(countryStats)}`}
+                key={`${selectedCountry?.code}-${lang}-${JSON.stringify(countryStats)}`}
                 ref={geoJsonRef}
                 data={worldGeoJSON}
                 style={geoStyle}
@@ -215,7 +225,7 @@ const MapPage = () => {
                   eventHandlers={{ click: () => handleCountryClick(country) }}
                 >
                   <Tooltip direction="top" offset={[0, -8]} opacity={0.95}>
-                    {country.emoji} {country.name} · {count} {count === 1 ? 'tale' : 'tales'}
+                    {country.emoji} {t(country.name)} · {tales(count)}
                   </Tooltip>
                 </Marker>
               );
@@ -227,11 +237,11 @@ const MapPage = () => {
 
           {/* Legend */}
           <div className="map-legend">
-            <h4>Map Legend</h4>
+            <h4>{t('Map Legend')}</h4>
             <div className="map-legend__items">
-              <div className="map-legend__item"><div className="map-legend__dot map-legend__dot--sm" />1–10 tales</div>
-              <div className="map-legend__item"><div className="map-legend__dot map-legend__dot--md" />11–30 tales</div>
-              <div className="map-legend__item"><div className="map-legend__dot map-legend__dot--lg" />31+ tales</div>
+              <div className="map-legend__item"><div className="map-legend__dot map-legend__dot--sm" />{t('1–10 tales')}</div>
+              <div className="map-legend__item"><div className="map-legend__dot map-legend__dot--md" />{t('11–30 tales')}</div>
+              <div className="map-legend__item"><div className="map-legend__dot map-legend__dot--lg" />{t('31+ tales')}</div>
             </div>
           </div>
         </div>
@@ -241,7 +251,7 @@ const MapPage = () => {
           <div className="map-sidebar__search">
             <input
               className="form-input"
-              placeholder="Search countries…"
+              placeholder={t('Search countries…')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
@@ -249,7 +259,7 @@ const MapPage = () => {
 
           {!selectedCountry ? (
             <div className="map-sidebar__state-list">
-              <p className="map-sidebar__hint">Click a country on the map or select below</p>
+              <p className="map-sidebar__hint">{t('Click a country on the map or select below')}</p>
               {filteredCountries.map(country => {
                 const count = countryStats[country.name]?.storyCount || 0;
                 return (
@@ -258,8 +268,8 @@ const MapPage = () => {
                     className="map-sidebar__state-item"
                     onClick={() => handleCountryClick(country)}
                   >
-                    <span className="map-sidebar__state-name">{country.emoji} {country.name}</span>
-                    <span className="map-sidebar__state-count">{count} tales</span>
+                    <span className="map-sidebar__state-name">{country.emoji} {t(country.name)}</span>
+                    <span className="map-sidebar__state-count">{tales(count)}</span>
                   </button>
                 );
               })}
@@ -271,20 +281,20 @@ const MapPage = () => {
                   className="map-sidebar__back"
                   onClick={() => { setSelectedCountry(null); setCountryStories([]); }}
                 >
-                  ← All Countries
+                  ← {t('All Countries')}
                 </button>
-                <h2 className="map-sidebar__state-title">{selectedCountry.emoji} {selectedCountry.name}</h2>
+                <h2 className="map-sidebar__state-title">{selectedCountry.emoji} {t(selectedCountry.name)}</h2>
                 <p className="map-sidebar__state-stat">
-                  {countryStats[selectedCountry.name]?.storyCount || 0} stories
+                  {t('{n} stories', { n: countryStats[selectedCountry.name]?.storyCount || 0 })}
                   {countryStats[selectedCountry.name]?.totalViews > 0 &&
-                    ` · ${countryStats[selectedCountry.name].totalViews.toLocaleString()} views`}
+                    ` · ${t('{n} views', { n: countryStats[selectedCountry.name].totalViews.toLocaleString() })}`}
                 </p>
                 <Link
                   to={`/countries/${encodeURIComponent(selectedCountry.name)}`}
                   className="btn btn-gold btn-sm btn-full"
                   style={{ marginTop: '0.75rem' }}
                 >
-                  Explore Full Page →
+                  {t('Explore Full Page')} →
                 </Link>
               </div>
 
@@ -295,8 +305,8 @@ const MapPage = () => {
               ) : countryStories.length === 0 ? (
                 <div className="empty-state" style={{ padding: '2rem 0' }}>
                   <div className="icon">🌑</div>
-                  <h3>No stories yet</h3>
-                  <p>Be the first to share a legend from {selectedCountry.name}!</p>
+                  <h3>{t('No stories yet')}</h3>
+                  <p>{t('Be the first to share a legend from {country}!', { country: t(selectedCountry.name) })}</p>
                 </div>
               ) : (
                 <div className="map-sidebar__stories">
@@ -315,9 +325,9 @@ const MapPage = () => {
                         }}
                       />
                       <div className="map-story-item__info">
-                        <h4 className="map-story-item__title">{story.title}</h4>
+                        <h4 className="map-story-item__title" lang={story.translatedLang || undefined}>{story.title}</h4>
                         <p className="map-story-item__meta">
-                          ★ {story.averageRating?.toFixed(1) || 'N/A'} · {story.views || 0} views
+                          ★ {story.averageRating?.toFixed(1) || '—'} · {t('{n} views', { n: story.views || 0 })}
                         </p>
                       </div>
                     </Link>

@@ -2,6 +2,7 @@ const User = require('../models/User');
 const Story = require('../models/Story');
 const { Notification, Report, Achievement } = require('../models/index');
 const { getCategory } = require('../utils/categories');
+const { parseLang, localizeList } = require('../utils/translation');
 
 // ─── Admin Analytics ──────────────────────────────────────
 exports.getAnalytics = async (req, res) => {
@@ -186,8 +187,11 @@ exports.getLeaderboard = async (req, res) => {
       Story.find({ status: 'approved' })
         .sort('-views')
         .limit(10)
-        .select('title slug coverImage views averageRating country category'),
+        .select('title slug coverImage views averageRating country category')
+        .lean(),
     ]);
+    // ?lang=hi shows the Hindi titles where a published translation exists.
+    await localizeList(topStories, parseLang(req.query.lang));
 
     // Compute likes received live from approved stories (excluding self-likes),
     // so the count is correct even for likes given before counters existed.

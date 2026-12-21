@@ -21,7 +21,7 @@ const TABS = [
 ];
 
 const Profile = ({ initialTab = 'overview' }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const dispatch = useDispatch();
   const { user } = useSelector(s => s.auth);
   const [tab, setTab] = useState(initialTab);
@@ -44,18 +44,18 @@ const Profile = ({ initialTab = 'overview' }) => {
     if (!user) return;
     if (tab === 'bookmarks') {
       setLoading(true);
-      api.get('/bookmarks').then(r => {
+      api.get('/bookmarks', { params: { lang } }).then(r => {
         setBookmarks(r.data.data);
         setCollections(r.data.collections || ['All Bookmarks']);
       }).catch(() => {}).finally(() => setLoading(false));
     }
     if (tab === 'history' && !history.length) {
       setLoading(true);
-      api.get('/users/reading-history').then(r => setHistory(r.data.data)).catch(() => {}).finally(() => setLoading(false));
+      api.get('/users/reading-history', { params: { lang } }).then(r => setHistory(r.data.data)).catch(() => {}).finally(() => setLoading(false));
     }
     if (tab === 'contributions' && !contributions.length) {
       setLoading(true);
-      api.get('/stories', { params: { contributor: user._id, status: 'all', limit: 20 } })
+      api.get('/stories', { params: { contributor: user._id, status: 'all', limit: 20, lang } })
         .then(r => setContributions(r.data.data)).catch(() => {}).finally(() => setLoading(false));
       api.get('/stories/my-translations').then(r => setTranslations(r.data.data || [])).catch(() => {});
     }
@@ -139,36 +139,36 @@ const Profile = ({ initialTab = 'overview' }) => {
             <div className="profile__info">
               <div className="profile__name-row">
                 <h1 className="profile__name">{user.name}</h1>
-                <span className="badge badge-gold">{user.role}</span>
+                <span className="badge badge-gold">{t(user.role === 'admin' ? 'Admin' : user.role === 'contributor' ? 'Contributor' : 'Reader')}</span>
               </div>
               <p className="profile__username">@{user.username}</p>
               {user.bio && <p className="profile__bio">{user.bio}</p>}
               <div className="profile__stats">
                 <div className="profile__stat">
                   <span className="profile__stat-num">{user.storiesRead || 0}</span>
-                  <span className="profile__stat-label">Stories Read</span>
+                  <span className="profile__stat-label">{t('Stories Read')}</span>
                 </div>
                 <div className="profile__stat">
                   <span className="profile__stat-num">{user.storiesWritten || 0}</span>
-                  <span className="profile__stat-label">Published</span>
+                  <span className="profile__stat-label">{t('Published')}</span>
                 </div>
                 <div className="profile__stat">
                   <span className="profile__stat-num">{user.countriesExplored?.length || 0}</span>
-                  <span className="profile__stat-label">Countries</span>
+                  <span className="profile__stat-label">{t('Countries')}</span>
                 </div>
                 <div className="profile__stat">
                   <span className="profile__stat-num">{user.achievements?.length || 0}</span>
-                  <span className="profile__stat-label">Achievements</span>
+                  <span className="profile__stat-label">{t('Achievements')}</span>
                 </div>
               </div>
             </div>
             <div className="profile__actions">
               {(user.role === 'contributor' || user.role === 'admin') && (
-                <Link to={`/u/${user.username}`} className="btn btn-ghost btn-sm">View Public Profile</Link>
+                <Link to={`/u/${user.username}`} className="btn btn-ghost btn-sm">{t('View Public Profile')}</Link>
               )}
-              <Link to="/settings" className="btn btn-ghost btn-sm">Edit Profile</Link>
+              <Link to="/settings" className="btn btn-ghost btn-sm">{t('Edit Profile')}</Link>
               {(user.role === 'contributor' || user.role === 'admin') && (
-                <Link to="/contribute" className="btn btn-gold btn-sm">+ New Story</Link>
+                <Link to="/contribute" className="btn btn-gold btn-sm">+ {t('New Story')}</Link>
               )}
             </div>
           </div>
@@ -179,14 +179,14 @@ const Profile = ({ initialTab = 'overview' }) => {
       <div className="profile__state-progress">
         <div className="container">
           <div className="profile__state-bar-wrap">
-            <span className="profile__state-label">World Explored</span>
+            <span className="profile__state-label">{t('World Explored')}</span>
             <div className="profile__state-bar">
               <div
                 className="profile__state-fill"
                 style={{ width: `${Math.min(100, ((user.countriesExplored?.length || 0) / 20) * 100)}%` }}
               />
             </div>
-            <span className="profile__state-count">{user.countriesExplored?.length || 0} / 20 countries</span>
+            <span className="profile__state-count">{t('{n} / 20 countries', { n: user.countriesExplored?.length || 0 })}</span>
           </div>
         </div>
       </div>
@@ -208,23 +208,23 @@ const Profile = ({ initialTab = 'overview' }) => {
           <div className="profile__overview">
             <div className="profile__overview-grid">
               <div className="profile__overview-card">
-                <h3>Reading Journey</h3>
+                <h3>{t('Reading Journey')}</h3>
                 <div className="profile__overview-stats">
-                  <div><strong>{user.storiesRead}</strong><span>Stories read</span></div>
-                  <div><strong>{user.countriesExplored?.length || 0}</strong><span>Countries explored</span></div>
-                  <div><strong>{user.likesReceived || 0}</strong><span>Likes received</span></div>
+                  <div><strong>{user.storiesRead}</strong><span>{t('Stories read')}</span></div>
+                  <div><strong>{user.countriesExplored?.length || 0}</strong><span>{t('Countries explored')}</span></div>
+                  <div><strong>{user.likesReceived || 0}</strong><span>{t('Likes received')}</span></div>
                 </div>
               </div>
               <div className="profile__overview-card">
-                <h3>Countries Visited</h3>
+                <h3>{t('Countries Visited')}</h3>
                 {user.countriesExplored?.length > 0 ? (
                   <div className="profile__states-wrap">
                     {user.countriesExplored.map(c => (
-                      <Link key={c} to={`/countries/${encodeURIComponent(c)}`} className="profile__state-chip">{c}</Link>
+                      <Link key={c} to={`/countries/${encodeURIComponent(c)}`} className="profile__state-chip">{t(c)}</Link>
                     ))}
                   </div>
                 ) : (
-                  <p className="profile__empty-hint">Start reading to explore countries!</p>
+                  <p className="profile__empty-hint">{t('Start reading to explore countries!')}</p>
                 )}
               </div>
             </div>
@@ -232,7 +232,7 @@ const Profile = ({ initialTab = 'overview' }) => {
             {/* Recent achievements */}
             {user.achievements?.length > 0 && (
               <div className="profile__recent-achievements">
-                <h3>Recent Achievements</h3>
+                <h3>{t('Recent Achievements')}</h3>
                 <div className="profile__achievement-row">
                   {user.achievements.slice(-4).map((a, i) => (
                     <div key={i} className="profile__achievement-badge">
@@ -242,7 +242,7 @@ const Profile = ({ initialTab = 'overview' }) => {
                   ))}
                 </div>
                 <button className="btn btn-ghost btn-sm" style={{ marginTop: '1rem' }} onClick={() => setTab('achievements')}>
-                  View All Achievements →
+                  {t('View All Achievements')} →
                 </button>
               </div>
             )}
@@ -261,7 +261,7 @@ const Profile = ({ initialTab = 'overview' }) => {
                     className={`profile__collection-chip ${activeCollection === col ? 'profile__collection-chip--active' : ''}`}
                     onClick={() => setActiveCollection(col)}
                   >
-                    {col === 'All Bookmarks' ? '🔖 ' : '📁 '}{col}
+                    {col === 'All Bookmarks' ? '🔖 ' : '📁 '}{col === 'All Bookmarks' ? t('All Bookmarks') : col}
                     <span className="profile__collection-count">
                       {col === 'All Bookmarks'
                         ? bookmarks.length
@@ -270,18 +270,18 @@ const Profile = ({ initialTab = 'overview' }) => {
                   </button>
                 ))}
                 {!showNewCollection ? (
-                  <button className="profile__collection-add" onClick={() => setShowNewCollection(true)}>+ New Collection</button>
+                  <button className="profile__collection-add" onClick={() => setShowNewCollection(true)}>+ {t('New Collection')}</button>
                 ) : (
                   <div className="profile__collection-create">
                     <input
                       className="form-input profile__collection-input"
                       value={newCollectionName}
                       onChange={e => setNewCollectionName(e.target.value)}
-                      placeholder="Collection name"
+                      placeholder={t('Collection name')}
                       onKeyDown={e => e.key === 'Enter' && createCollection()}
                       autoFocus
                     />
-                    <button className="btn btn-gold btn-sm" onClick={createCollection}>Create</button>
+                    <button className="btn btn-gold btn-sm" onClick={createCollection}>{t('Create')}</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => setShowNewCollection(false)}>×</button>
                   </div>
                 )}
@@ -295,10 +295,10 @@ const Profile = ({ initialTab = 'overview' }) => {
               return filtered.length === 0 ? (
                 <div className="empty-state">
                   <div className="icon">🔖</div>
-                  <h3>{activeCollection === 'All Bookmarks' ? 'No bookmarks yet' : 'Collection is empty'}</h3>
-                  <p>{activeCollection === 'All Bookmarks' ? 'Stories you bookmark will appear here.' : 'Move bookmarks here from other collections.'}</p>
+                  <h3>{activeCollection === 'All Bookmarks' ? t('No bookmarks yet') : t('Collection is empty')}</h3>
+                  <p>{activeCollection === 'All Bookmarks' ? t('Stories you bookmark will appear here.') : t('Move bookmarks here from other collections.')}</p>
                   {activeCollection === 'All Bookmarks' && (
-                    <Link to="/explore" className="btn btn-gold" style={{ margin: '1rem auto 0' }}>Explore Stories</Link>
+                    <Link to="/explore" className="btn btn-gold" style={{ margin: '1rem auto 0' }}>{t('Explore Stories')}</Link>
                   )}
                 </div>
               ) : (
@@ -310,12 +310,12 @@ const Profile = ({ initialTab = 'overview' }) => {
                         <button
                           className="profile__bookmark-move"
                           onClick={() => setMoveModal({ storyId: b.story._id })}
-                          title="Move to collection"
-                        >📁 Move</button>
+                          title={t('Move to collection')}
+                        >📁 {t('Move')}</button>
                         <button
                           className="profile__bookmark-remove"
                           onClick={() => removeFromCollection(b.story._id)}
-                          title={activeCollection === 'All Bookmarks' ? 'Remove bookmark' : 'Remove from collection'}
+                          title={activeCollection === 'All Bookmarks' ? t('Remove bookmark') : t('Remove from collection')}
                         >✕</button>
                       </div>
                     </div>
@@ -328,7 +328,7 @@ const Profile = ({ initialTab = 'overview' }) => {
             {moveModal && (
               <div className="modal-overlay" onClick={() => setMoveModal(null)}>
                 <div className="modal-box" onClick={e => e.stopPropagation()}>
-                  <h3 className="modal-title">Move to Collection</h3>
+                  <h3 className="modal-title">{t('Move to Collection')}</h3>
                   <div className="profile__move-list">
                     {collections.map(col => (
                       <button
@@ -336,14 +336,14 @@ const Profile = ({ initialTab = 'overview' }) => {
                         className="profile__move-option"
                         onClick={() => moveBookmark(moveModal.storyId, col)}
                       >
-                        {col === 'All Bookmarks' ? '🔖' : '📁'} {col}
+                        {col === 'All Bookmarks' ? '🔖' : '📁'} {col === 'All Bookmarks' ? t('All Bookmarks') : col}
                       </button>
                     ))}
                   </div>
                   <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
                     <input
                       className="form-input"
-                      placeholder="New collection name…"
+                      placeholder={t('New collection name…')}
                       onKeyDown={e => {
                         if (e.key === 'Enter' && e.target.value.trim()) {
                           moveBookmark(moveModal.storyId, e.target.value.trim());
@@ -351,7 +351,7 @@ const Profile = ({ initialTab = 'overview' }) => {
                       }}
                     />
                   </div>
-                  <button className="btn btn-ghost btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setMoveModal(null)}>Cancel</button>
+                  <button className="btn btn-ghost btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setMoveModal(null)}>{t('Cancel')}</button>
                 </div>
               </div>
             )}
@@ -365,8 +365,8 @@ const Profile = ({ initialTab = 'overview' }) => {
               history.length === 0 ? (
                 <div className="empty-state">
                   <div className="icon">📜</div>
-                  <h3>No reading history</h3>
-                  <p>Stories you've read will appear here.</p>
+                  <h3>{t('No reading history')}</h3>
+                  <p>{t("Stories you've read will appear here.")}</p>
                 </div>
               ) : (
                 <div className="profile__history-list">
@@ -380,12 +380,12 @@ const Profile = ({ initialTab = 'overview' }) => {
                         }}
                       />
                       <div className="profile__history-info">
-                        <p className="profile__history-cat">{getCategory(h.story.category)?.icon} {getCategory(h.story.category)?.name}</p>
+                        <p className="profile__history-cat">{getCategory(h.story.category)?.icon} {t(getCategory(h.story.category)?.name)}</p>
                         <h4 className="profile__history-title">{h.story.title}</h4>
                         <p className="profile__history-meta">
-                          📍 {h.story.country} ·
-                          Read {new Date(h.readAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ·
-                          {h.timeSpent > 0 ? ` ${Math.round(h.timeSpent / 60)} min` : ''}
+                          📍 {t(h.story.country)} ·
+                          {t('Read {date}', { date: new Date(h.readAt).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) })} ·
+                          {h.timeSpent > 0 ? ` ${t('{n} min', { n: Math.round(h.timeSpent / 60) })}` : ''}
                         </p>
                       </div>
                       <div className="profile__history-arrow">→</div>
@@ -428,11 +428,11 @@ const Profile = ({ initialTab = 'overview' }) => {
                           >
                             {statusLabel[s.status] ? `${statusLabel[s.status][0]} ${t(statusLabel[s.status][1])}` : s.status}
                           </span>
-                          {s.category && <span className="badge badge-gold">{getCategory(s.category)?.icon} {getCategory(s.category)?.name}</span>}
+                          {s.category && <span className="badge badge-gold">{getCategory(s.category)?.icon} {t(getCategory(s.category)?.name)}</span>}
                         </div>
                         <h3 className="profile__contrib-title">{s.title}</h3>
                         <p className="profile__contrib-meta">
-                          📍 {s.country} · {new Date(s.createdAt).toLocaleDateString('en-IN')}
+                          📍 {t(s.country)} · {new Date(s.createdAt).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN')}
                           {s.averageRating > 0 && ` · ★ ${s.averageRating.toFixed(1)}`}
                           {s.views > 0 && ` · 👁 ${s.views.toLocaleString()}`}
                         </p>
@@ -489,9 +489,9 @@ const Profile = ({ initialTab = 'overview' }) => {
             ) : following.items.length === 0 ? (
               <div className="empty-state">
                 <div className="icon">👥</div>
-                <h3>You're not following anyone yet</h3>
-                <p>Follow contributors from a story page or the leaderboard to see them here.</p>
-                <Link to="/leaderboard" className="btn btn-gold" style={{ margin: '1.5rem auto 0', display: 'inline-flex' }}>Browse Contributors</Link>
+                <h3>{t("You're not following anyone yet")}</h3>
+                <p>{t('Follow contributors from a story page or the leaderboard to see them here.')}</p>
+                <Link to="/leaderboard" className="btn btn-gold" style={{ margin: '1.5rem auto 0', display: 'inline-flex' }}>{t('Browse Contributors')}</Link>
               </div>
             ) : (
               <>
@@ -507,7 +507,7 @@ const Profile = ({ initialTab = 'overview' }) => {
                         <div className="pub-user__info">
                           <p className="pub-user__name">
                             {u.name}
-                            <span className="pub-badge">{u.role === 'admin' ? 'Admin' : 'Contributor'}</span>
+                            <span className="pub-badge">{u.role === 'admin' ? t('Admin') : t('Contributor')}</span>
                           </p>
                           <p className="pub-user__handle">@{u.username}</p>
                           {u.bio && <p className="pub-user__bio">{u.bio}</p>}
@@ -524,7 +524,7 @@ const Profile = ({ initialTab = 'overview' }) => {
                         const r = await api.get('/users/me/following', { params: { page: following.page + 1, limit: 20 } });
                         setFollowing(f => ({ ...f, items: [...f.items, ...r.data.data], page: r.data.pagination.page, pages: r.data.pagination.pages }));
                       } catch {}
-                    }}>Load more</button>
+                    }}>{t('Load more')}</button>
                   </div>
                 )}
               </>
@@ -536,7 +536,7 @@ const Profile = ({ initialTab = 'overview' }) => {
         {tab === 'achievements' && (
           <div className="profile__achievements">
             <p className="profile__achievements-summary">
-              {user.achievements?.length || 0} of {allAchievements.length} achievements unlocked
+              {t('{n} of {total} achievements unlocked', { n: user.achievements?.length || 0, total: allAchievements.length })}
             </p>
             <div className="profile__achievements-grid">
               {allAchievements.map(ach => {

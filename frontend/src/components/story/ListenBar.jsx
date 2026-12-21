@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '../../i18n';
 import './ListenBar.css';
 
 // "Listen to this tale" player for the story page, built on the browser's own
@@ -53,6 +54,7 @@ function pickVoice(lang) {
 }
 
 export default function ListenBar({ title, parts = [], locked = false, onLockedClick }) {
+  const { t } = useI18n();
   const joined = parts.filter(Boolean).join('\n\n');
   const chunks = useMemo(
     () => buildChunks(`${title ? `${title}.\n\n` : ''}${joined}`),
@@ -128,11 +130,11 @@ export default function ListenBar({ title, parts = [], locked = false, onLockedC
 
   if (locked) {
     return (
-      <button type="button" className="listen-bar listen-bar--locked" onClick={onLockedClick} aria-label="Sign in to listen to this story">
+      <button type="button" className="listen-bar listen-bar--locked" onClick={onLockedClick} aria-label={t('Sign in to listen to this story')}>
         <span className="listen-bar__btn listen-bar__btn--locked" aria-hidden="true">🔒</span>
         <span className="listen-bar__text">
-          <span className="listen-bar__title">Listen to this tale</span>
-          <span className="listen-bar__sub">Sign in to unlock narration</span>
+          <span className="listen-bar__title">{t('Listen to this tale')}</span>
+          <span className="listen-bar__sub">{t('Sign in to unlock narration')}</span>
         </span>
         <span className="listen-bar__chevron" aria-hidden="true">→</span>
       </button>
@@ -140,16 +142,16 @@ export default function ListenBar({ title, parts = [], locked = false, onLockedC
   }
 
   const label = failed
-    ? "Couldn't play audio in this browser"
-    : playing ? 'Listening…' : progress > 0 ? 'Paused — press play to resume' : 'Listen to this tale';
+    ? t("Couldn't play audio in this browser")
+    : playing ? t('Listening…') : progress > 0 ? t('Paused — press play to resume') : t('Listen to this tale');
 
   return (
-    <div className="listen-bar" role="group" aria-label="Story narration">
+    <div className="listen-bar" role="group" aria-label={t('Story narration')}>
       <button
         type="button"
         className="listen-bar__btn"
         onClick={toggle}
-        aria-label={playing ? 'Pause narration' : 'Listen to this story'}
+        aria-label={playing ? t('Pause narration') : t('Listen to this story')}
       >
         {playing ? '❚❚' : '▶'}
       </button>
@@ -161,7 +163,7 @@ export default function ListenBar({ title, parts = [], locked = false, onLockedC
         type="button"
         className="listen-bar__speed"
         onClick={cycleSpeed}
-        aria-label={`Narration speed ${SPEEDS[rateIdx]}x. Click to change.`}
+        aria-label={t('Narration speed {n}x. Click to change.', { n: SPEEDS[rateIdx] })}
       >
         {SPEEDS[rateIdx]}x
       </button>

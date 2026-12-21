@@ -10,6 +10,7 @@ import api from '../utils/api';
 import { uploadImageFrom } from '../utils/uploadImage';
 import { cleanPaste } from '../components/story/editor/extensions';
 import { cleanHtml, htmlToText } from '../components/story/storyFormat';
+import { useI18n } from '../i18n';
 import './Contribute.css';
 
 const Gate = ({ title, text, action, onClick, busy }) => (
@@ -24,16 +25,17 @@ const Contribute = () => {
   const navigate = useNavigate();
   const { user } = useSelector((s) => s.auth);
   const [busy, setBusy] = useState(false);
+  const { t } = useI18n();
 
-  if (!user) return <Gate title="Share a tale" text="Sign in to add stories from your region, family or culture." action="Sign in" onClick={() => dispatch(openAuthModal('login'))} />;
+  if (!user) return <Gate title={t('Share a tale')} text={t('Sign in to add stories from your region, family or culture.')} action={t('Sign in')} onClick={() => dispatch(openAuthModal('login'))} />;
   if (user.role === 'user') {
     return (
-      <Gate title="Become a contributor" text="It is free and takes one click. After that you can write and send tales." action={busy ? 'One moment' : 'Become a contributor'} busy={busy}
+      <Gate title={t('Become a contributor')} text={t('It is free and takes one click. After that you can write and send tales.')} action={busy ? t('One moment') : t('Become a contributor')} busy={busy}
         onClick={async () => {
           setBusy(true);
           const res = await dispatch(becomeContributor());
           setBusy(false);
-          if (res.meta.requestStatus === 'fulfilled') toast.success('You are now a contributor!'); else toast.error(res.payload || 'That did not work. Try again.');
+          if (res.meta.requestStatus === 'fulfilled') toast.success(t('You are now a contributor!')); else toast.error(res.payload || t('That did not work. Try again.'));
         }} />
     );
   }
@@ -69,9 +71,9 @@ const Contribute = () => {
   // translation: a second language that came in the same .html file ({ lang, form, storyHtml }), or null.
   const onSave = async (payload, status, translation) => {
     const res = await dispatch(createStory(payload));
-    if (res.meta.requestStatus !== 'fulfilled') throw new Error(res.payload || 'Could not send your story. Try again.');
+    if (res.meta.requestStatus !== 'fulfilled') throw new Error(res.payload || t('Could not send your story. Try again.'));
     const story = res.payload?.data;
-    toast.success(status === 'draft' ? 'Draft saved. You can find it in your profile.' : isAdmin ? 'Your story is live!' : 'Sent for review. We will tell you when it is live.');
+    toast.success(status === 'draft' ? t('Draft saved. You can find it in your profile.') : isAdmin ? t('Your story is live!') : t('Sent for review. We will tell you when it is live.'));
 
     // The tale is saved; now its other-language version. A failure here never loses the tale itself.
     if (translation && story?._id) {
@@ -101,7 +103,7 @@ const Contribute = () => {
 
   return (
     <div className="contribute">
-      <header className="contribute__header"><div className="container"><h1>Share a tale</h1><p className="contribute__subtitle">{isAdmin ? 'You are an admin, so your story goes live at once.' : 'We read every story and usually answer in 1 to 3 days.'}</p></div></header>
+      <header className="contribute__header"><div className="container"><h1>{t('Share a tale')}</h1><p className="contribute__subtitle">{isAdmin ? t('You are an admin, so your story goes live at once.') : t('We read every story and usually answer in 1 to 3 days.')}</p></div></header>
       <div className="container"><StoryForm storeKey={`gathalok_story_${user._id}_new`} onSave={onSave} isAdmin={isAdmin} /></div>
     </div>
   );

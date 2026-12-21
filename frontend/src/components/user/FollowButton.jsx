@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { openAuthModal } from '../../store/slices/uiSlice';
+import { useI18n } from '../../i18n';
 import './FollowButton.css';
 
 /**
@@ -18,6 +19,7 @@ const FollowButton = ({ userId, initialFollowing, onChange, size = 'sm', classNa
   const [following, setFollowing] = useState(initialFollowing ?? false);
   const [loading, setLoading] = useState(false);
   const [hover, setHover] = useState(false);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (initialFollowing !== undefined) { setFollowing(initialFollowing); return; }
@@ -44,15 +46,15 @@ const FollowButton = ({ userId, initialFollowing, onChange, size = 'sm', classNa
         : await api.post(`/users/${userId}/follow`);
       setFollowing(res.data.isFollowing);
       onChange?.(res.data.isFollowing, res.data.followersCount);
-      toast.success(res.data.isFollowing ? 'Following!' : 'Unfollowed');
+      toast.success(res.data.isFollowing ? t('Following!') : t('Unfollowed'));
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Something went wrong');
+      toast.error(err.response?.data?.message || t('Something went wrong'));
     } finally {
       setLoading(false);
     }
   };
 
-  const label = following ? (hover ? 'Unfollow' : 'Following') : 'Follow';
+  const label = following ? (hover ? t('Unfollow') : t('Following')) : t('Follow');
 
   return (
     <button

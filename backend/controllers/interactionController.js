@@ -3,6 +3,17 @@ const { Bookmark, Rating, Notification, ReadingHistory } = require('../models/in
 const Story = require('../models/Story');
 const User = require('../models/User');
 const { checkAndAwardAchievements } = require('../utils/achievements');
+const { parseLang, localizeList } = require('../utils/translation');
+
+// With ?lang the stories inside a list show their published translation's title.
+// Without it the answer is exactly as before (the phone app depends on that).
+const localized = async (docs, req) => {
+  const lang = parseLang(req.query.lang);
+  if (!lang) return docs;
+  const plain = docs.map((d) => (d.toJSON ? d.toJSON() : d));
+  await localizeList(plain.map((d) => d.story).filter(Boolean), lang);
+  return plain;
+};
 
 // Bookmark Controller
 exports.getBookmarks = async (req, res) => {
@@ -21,7 +32,7 @@ exports.getBookmarks = async (req, res) => {
     const saved = req.user.bookmarkCollections || [];
     const collections = [...new Set(['All Bookmarks', ...derived, ...saved])];
 
-    res.json({ success: true, data: bookmarks, collections, sharedCollections: req.user.sharedCollections || [] });
+    res.json({ success: true, data: await localized(bookmarks, req), collections, sharedCollections: req.user.sharedCollections || [] });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch bookmarks.' });
   }
@@ -205,7 +216,7 @@ exports.getReadingHistory = async (req, res) => {
       .skip(skip)
       .limit(Number(limit));
     const total = await ReadingHistory.countDocuments({ user: req.user._id });
-    res.json({ success: true, data: history, pagination: { page: Number(page), total } });
+    res.json({ success: true, data: await localized(history, req), pagination: { page: Number(page), total } });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch reading history.' });
   }

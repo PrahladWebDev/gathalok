@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import { useI18n } from '../i18n';
 import { getCategory } from '../assets/data/categories';
 import './Leaderboard.css';
 
@@ -8,20 +9,21 @@ const Leaderboard = () => {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('readers');
   const [loading, setLoading] = useState(true);
+  const { t, lang } = useI18n();
 
   useEffect(() => {
-    api.get('/leaderboard').then(r => setData(r.data.data)).catch(() => {}).finally(() => setLoading(false));
-  }, []);
+    api.get('/leaderboard', { params: { lang } }).then(r => setData(r.data.data)).catch(() => {}).finally(() => setLoading(false));
+  }, [lang]);
 
   const TABS = [
-    { id: 'readers',      label: '📚 Top Readers' },
-    { id: 'contributors', label: '✍️ Top Contributors' },
-    { id: 'stories',      label: '🔥 Most Popular Stories' },
+    { id: 'readers',      label: `📚 ${t('Top Readers')}` },
+    { id: 'contributors', label: `✍️ ${t('Top Contributors')}` },
+    { id: 'stories',      label: `🔥 ${t('Most Popular Stories')}` },
   ];
 
   if (loading) return (
     <div style={{ paddingTop: '80px' }}>
-      <div className="loading-screen"><div className="spinner" /><p>Consulting the archives…</p></div>
+      <div className="loading-screen"><div className="spinner" /><p>{t('Consulting the archives…')}</p></div>
     </div>
   );
 
@@ -29,20 +31,20 @@ const Leaderboard = () => {
     <div className="leaderboard">
       <div className="leaderboard__header">
         <div className="container">
-          <p className="section-eyebrow">Hall of Fame</p>
-          <h1>Leaderboard</h1>
-          <p className="leaderboard__subtitle">The most devoted seekers and storytellers of world folklore.</p>
+          <p className="section-eyebrow">{t('Hall of Fame')}</p>
+          <h1>{t('Leaderboard')}</h1>
+          <p className="leaderboard__subtitle">{t('The most devoted seekers and storytellers of world folklore.')}</p>
         </div>
       </div>
 
       <div className="container">
         <div className="leaderboard__tabs">
-          {TABS.map(t => (
+          {TABS.map(tb => (
             <button
-              key={t.id}
-              className={`leaderboard__tab ${tab === t.id ? 'leaderboard__tab--active' : ''}`}
-              onClick={() => setTab(t.id)}
-            >{t.label}</button>
+              key={tb.id}
+              className={`leaderboard__tab ${tab === tb.id ? 'leaderboard__tab--active' : ''}`}
+              onClick={() => setTab(tb.id)}
+            >{tb.label}</button>
           ))}
         </div>
 
@@ -73,11 +75,11 @@ const Leaderboard = () => {
                 <div className="leaderboard__user-stats">
                   <div className="leaderboard__user-stat">
                     <span>{u.storiesRead || 0}</span>
-                    <span>Stories Read</span>
+                    <span>{t('Stories Read')}</span>
                   </div>
                   <div className="leaderboard__user-stat">
                     <span>{u.countriesExplored?.length || 0}</span>
-                    <span>Countries</span>
+                    <span>{t('Countries')}</span>
                   </div>
                 </div>
               </div>
@@ -112,11 +114,11 @@ const Leaderboard = () => {
                 <div className="leaderboard__user-stats">
                   <div className="leaderboard__user-stat">
                     <span>{u.storiesWritten || 0}</span>
-                    <span>Published</span>
+                    <span>{t('Published')}</span>
                   </div>
                   <div className="leaderboard__user-stat">
                     <span>{u.totalLikesReceived || 0}</span>
-                    <span>Likes</span>
+                    <span>{t('Likes')}</span>
                   </div>
                 </div>
               </div>
@@ -140,18 +142,18 @@ const Leaderboard = () => {
                   }}
                 />
                 <div className="leaderboard__story-info">
-                  <p className="leaderboard__story-cat">{getCategory(story.category)?.icon} {getCategory(story.category)?.name}</p>
-                  <h3 className="leaderboard__story-title">{story.title}</h3>
-                  <p className="leaderboard__story-state">📍 {story.country}</p>
+                  <p className="leaderboard__story-cat">{getCategory(story.category)?.icon} {t(getCategory(story.category)?.name)}</p>
+                  <h3 className="leaderboard__story-title" lang={story.translatedLang || undefined}>{story.title}</h3>
+                  <p className="leaderboard__story-state">📍 {t(story.country)}</p>
                 </div>
                 <div className="leaderboard__story-stats">
                   <div className="leaderboard__user-stat">
                     <span>👁 {story.views?.toLocaleString() || 0}</span>
-                    <span>Views</span>
+                    <span>{t('Views')}</span>
                   </div>
                   <div className="leaderboard__user-stat">
                     <span>★ {story.averageRating?.toFixed(1) || '—'}</span>
-                    <span>Rating</span>
+                    <span>{t('Rating')}</span>
                   </div>
                 </div>
               </Link>

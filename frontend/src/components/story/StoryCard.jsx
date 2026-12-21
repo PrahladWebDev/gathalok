@@ -44,7 +44,7 @@ const StoryCard = ({ story, size = 'normal' }) => {
 
       <div className="story-card__body">
         <div className="story-card__meta">
-          <span className="story-card__state">📍 {story.country}</span>
+          <span className="story-card__state">📍 {t(story.country)}</span>
           <span className="story-card__views">👁 {story.views?.toLocaleString() || 0}</span>
         </div>
 

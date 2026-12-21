@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Story = require('../models/Story');
 const { Follow, Notification } = require('../models/index');
+const { parseLang, localizeList } = require('../utils/translation');
 
 const PUBLIC_FIELDS = 'name username avatar bio country role storiesWritten countriesExplored createdAt';
 const LIST_FIELDS = 'name username avatar bio role';
@@ -74,6 +75,7 @@ exports.getUserStories = async (req, res) => {
         .sort('-createdAt').skip(skip).limit(limit).lean(),
       Story.countDocuments(query),
     ]);
+    await localizeList(stories, parseLang(req.query.lang));
 
     res.json({
       success: true,
@@ -246,12 +248,14 @@ exports.getSharedCollection = async (req, res) => {
       .populate({ path: 'story', match: { status: 'approved' }, select: 'title slug coverImage country category averageRating views shortDescription' })
       .sort('-createdAt')
       .lean();
+    const stories = marks.map((m) => m.story).filter(Boolean);
+    await localizeList(stories, parseLang(req.query.lang));
     res.json({
       success: true,
       data: {
         name,
         owner: { name: owner.name, username: owner.username, avatar: owner.avatar },
-        stories: marks.map((m) => m.story).filter(Boolean),
+        stories,
       },
     });
   } catch (err) {

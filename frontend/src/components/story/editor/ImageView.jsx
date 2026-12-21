@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { NodeViewWrapper } from '@tiptap/react';
 import Icon from './icons';
+import { useI18n } from '../../../i18n';
 
 const PLACES = [['left', 'wrapLeft', 'Left, text beside it'], ['center', 'middle', 'In the middle'], ['right', 'wrapRight', 'Right, text beside it'], ['full', 'wide', 'Full width']];
 
@@ -8,6 +9,7 @@ const PLACES = [['left', 'wrapLeft', 'Left, text beside it'], ['center', 'middle
 const ImageView = ({ node, editor, selected, updateAttributes, deleteNode, getPos, extension }) => {
   const { src, caption, align, width, upload, failed } = node.attrs;
   const box = useRef(null);
+  const { t } = useI18n();
   const tools = editor.storage.image?.tools || extension.storage?.tools;
 
   const place = (a) => updateAttributes({ align: a, ...((a === 'left' || a === 'right') && width > 55 ? { width: 45 } : {}) });
@@ -32,7 +34,7 @@ const ImageView = ({ node, editor, selected, updateAttributes, deleteNode, getPo
     requestAnimationFrame(() => editor.view.nodeDOM(to)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }));
   };
 
-  const tool = (icon, label, onClick, on) => <button type="button" className={`se-tool ${on ? 'is-on' : ''}`} title={label} aria-label={label} aria-pressed={on === undefined ? undefined : on} onMouseDown={(e) => e.preventDefault()} onClick={onClick}><Icon name={icon} /></button>;
+  const tool = (icon, label, onClick, on) => <button type="button" className={`se-tool ${on ? 'is-on' : ''}`} title={t(label)} aria-label={t(label)} aria-pressed={on === undefined ? undefined : on} onMouseDown={(e) => e.preventDefault()} onClick={onClick}><Icon name={icon} /></button>;
   const open = selected && editor.isEditable && !upload;
 
   return (
@@ -50,16 +52,16 @@ const ImageView = ({ node, editor, selected, updateAttributes, deleteNode, getPo
       )}
       <div className="se-img__pic" data-drag-handle>
         {src ? <img src={src} alt="" draggable={false} /> : <div className="se-img__blank" />}
-        {upload && !failed && <span className="se-img__state" role="status"><i className="se-spin" />Uploading</span>}
+        {upload && !failed && <span className="se-img__state" role="status"><i className="se-spin" />{t('Uploading')}</span>}
         {failed && (
           <span className="se-img__state is-bad" role="alert" data-own>{failed}
-            <span><button type="button" onClick={() => tools?.retry(upload)}>Try again</button><button type="button" onClick={deleteNode}>Remove</button></span>
+            <span><button type="button" onClick={() => tools?.retry(upload)}>{t('Try again')}</button><button type="button" onClick={deleteNode}>{t('Remove')}</button></span>
           </span>
         )}
-        {open && [-1, 1].map((s) => <span key={s} data-own className={`se-img__grip ${s < 0 ? 'is-left' : ''}`} title="Drag to change the size" onPointerDown={(e) => resize(e, s)} />)}
+        {open && [-1, 1].map((s) => <span key={s} data-own className={`se-img__grip ${s < 0 ? 'is-left' : ''}`} title={t('Drag to change the size')} onPointerDown={(e) => resize(e, s)} />)}
       </div>
       {(selected || caption) && !failed && (
-        <input data-own className="se-img__caption" value={caption} maxLength={200} placeholder="Add a caption (optional)" aria-label="Picture caption"
+        <input data-own className="se-img__caption" value={caption} maxLength={200} placeholder={t('Add a caption (optional)')} aria-label={t('Picture caption')}
           onChange={(e) => updateAttributes({ caption: e.target.value })}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); editor.chain().focus(getPos() + node.nodeSize).run(); } }} />
       )}
