@@ -9,6 +9,7 @@ import { CATEGORIES } from '../assets/data/categories';
 import { COUNTRIES } from '../assets/data/countries';
 import { getRealmImage, getCategoryImage } from '../assets/data/localImages';
 import LiveHero from '../components/home/LiveHero';
+import { useI18n } from '../i18n';
 import './Home.css';
 
 /* ─── Static data ─────────────────────────────────────────── */
@@ -48,11 +49,12 @@ function useCounter(target, duration = 1800) {
 /* ─── Typewriter ──────────────────────────────────────────── */
 const PHRASES = ['Sacred Places', 'Ghost Stories', 'Tribal Legends', 'Ancient Curses', 'Living Myths'];
 function Typewriter() {
+  const { t } = useI18n();
   const [idx, setIdx] = useState(0);
   const [displayed, setDisplayed] = useState('');
   const [deleting, setDeleting] = useState(false);
   useEffect(() => {
-    const full = PHRASES[idx];
+    const full = t(PHRASES[idx]);
     if (!deleting && displayed.length < full.length) {
       const t = setTimeout(() => setDisplayed(full.slice(0, displayed.length + 1)), 60);
       return () => clearTimeout(t);
@@ -69,7 +71,7 @@ function Typewriter() {
       setDeleting(false);
       setIdx(i => (i + 1) % PHRASES.length);
     }
-  }, [displayed, deleting, idx]);
+  }, [displayed, deleting, idx, t]);
   return (
     <span className="hero__typewriter">
       {displayed}<span className="hero__cursor">|</span>
@@ -113,6 +115,7 @@ function Mandala({ className }) {
 
 /* ─── Main Component ──────────────────────────────────────── */
 const Home = () => {
+  const { t, lang } = useI18n();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { featured, trending } = useSelector(s => s.stories);
@@ -134,13 +137,13 @@ const Home = () => {
   const countriesCount = useCounter(statsVisible ? totalCountries : 0, 1000);
 
   useEffect(() => {
-    dispatch(fetchFeatured());
-    dispatch(fetchTrending());
-    api.get('/stories', { params: { limit: 6, sort: '-createdAt' } })
+    dispatch(fetchFeatured(lang));
+    dispatch(fetchTrending(lang));
+    api.get('/stories', { params: { limit: 6, sort: '-createdAt', lang } })
       .then(r => setRecent(r.data.data)).catch(() => {});
-    const t = setTimeout(() => setHeroLoaded(true), 100);
-    return () => clearTimeout(t);
-  }, [dispatch]);
+    const timer = setTimeout(() => setHeroLoaded(true), 100);
+    return () => clearTimeout(timer);
+  }, [dispatch, lang]);
 
   // Real tale counts for the country cards (cards still show without them)
   useEffect(() => {
@@ -197,37 +200,37 @@ const Home = () => {
             <div className="lp-hero__text-content">
               <p className="lp-hero__eyebrow">
                 <span className="lp-hero__eyebrow-line" />
-                World Folklore Archive
+                {t('World Folklore Archive')}
                 <span className="lp-hero__eyebrow-line" />
               </p>
 
               <h1 className="lp-hero__title">
-                Every village holds a ghost.<br />
-                <span className="lp-hero__title-gold">We keep them alive.</span>
+                {t('Every village holds a ghost.')}<br />
+                <span className="lp-hero__title-gold">{t('We keep them alive.')}</span>
               </h1>
 
               <p className="lp-hero__subtitle">
-                Discover <Typewriter /> from countries around the world —<br className="lp-hero__br"/>
-                preserved by the communities who lived them.
+                {t('Discover')} <Typewriter /> {t('from countries around the world —')}<br className="lp-hero__br"/>
+                {t('preserved by the communities who lived them.')}
               </p>
 
               <form className="lp-hero__search" onSubmit={handleSearch}>
                 <span className="lp-hero__search-icon">🔍</span>
                 <input
                   className="lp-hero__search-input"
-                  placeholder="Search: Bhangarh, Vetala, Sundarbans…"
+                  placeholder={t('Search: Bhangarh, Vetala, Sundarbans…')}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                 />
-                <button type="submit" className="btn btn-gold lp-hero__search-btn">Search</button>
+                <button type="submit" className="btn btn-gold lp-hero__search-btn">{t('Search')}</button>
               </form>
 
               <div className="lp-hero__actions">
                 <Link to="/explore" className="lp-hero__cta-primary">
-                  Explore Archive
+                  {t('Explore Archive')}
                   <span className="lp-hero__cta-arrow">→</span>
                 </Link>
-                <Link to="/map" className="lp-hero__cta-secondary">🗺 World Map</Link>
+                <Link to="/map" className="lp-hero__cta-secondary">🗺 {t('World Map')}</Link>
               </div>
             </div>
           </div>
@@ -241,17 +244,17 @@ const Home = () => {
         <div className="container lp-stats__inner">
           <div className="lp-stats__item">
             <span className="lp-stats__num">{storiesCount.toLocaleString()}</span>
-            <span className="lp-stats__label">Stories Archived</span>
+            <span className="lp-stats__label">{t('Stories Archived')}</span>
           </div>
           <div className="lp-stats__sep" />
           <div className="lp-stats__item">
             <span className="lp-stats__num">{countriesCount}</span>
-            <span className="lp-stats__label">Countries Covered</span>
+            <span className="lp-stats__label">{t('Countries Covered')}</span>
           </div>
           <div className="lp-stats__sep" />
           <div className="lp-stats__item">
             <span className="lp-stats__num">{CATEGORIES.length}</span>
-            <span className="lp-stats__label">Story Categories</span>
+            <span className="lp-stats__label">{t('Story Categories')}</span>
           </div>
         </div>
       </div>
@@ -263,9 +266,9 @@ const Home = () => {
         <section className="lp-section lp-trending">
           <div className="container">
             <header className="lp-section__header">
-              <div className="lp-section__label">This Week</div>
-              <h2 className="lp-section__title">Trending Tales</h2>
-              <Link to="/explore?sort=-views" className="lp-section__link">View all →</Link>
+              <div className="lp-section__label">{t('This Week')}</div>
+              <h2 className="lp-section__title">{t('Trending Tales')}</h2>
+              <Link to="/explore?sort=-views" className="lp-section__link">{t('View all →')}</Link>
             </header>
             <div className="lp-trending__grid">
               {trending.slice(0, 5).map((s, i) => (
@@ -284,9 +287,9 @@ const Home = () => {
       <section className="lp-section lp-states">
         <div className="container">
           <header className="lp-section__header">
-            <div className="lp-section__label">Explore by Region</div>
-            <h2 className="lp-section__title">Journey Across the World</h2>
-            <Link to="/map" className="lp-section__link">Open Map →</Link>
+            <div className="lp-section__label">{t('Explore by Region')}</div>
+            <h2 className="lp-section__title">{t('Journey Across the World')}</h2>
+            <Link to="/map" className="lp-section__link">{t('Open Map →')}</Link>
           </header>
         </div>
         <div className="lp-states__scroll-wrap">
@@ -305,7 +308,7 @@ const Home = () => {
                   {photo && <img className="lp-state-card__img" src={photo} alt="" loading="lazy" draggable="false" />}
                   <div className="lp-state-card__shade" />
                   {count !== undefined && (
-                    <span className="lp-state-card__count">{count ? `${count} ${count === 1 ? 'tale' : 'tales'}` : 'No tales yet'}</span>
+                    <span className="lp-state-card__count">{count ? `${count} ${count === 1 ? t('tale') : t('tales')}` : t('No tales yet')}</span>
                   )}
                   <span className="lp-state-card__bottom">
                     <img
@@ -332,8 +335,8 @@ const Home = () => {
       <section className="lp-section lp-categories">
         <div className="container">
           <header className="lp-section__header">
-            <div className="lp-section__label">Discover</div>
-            <h2 className="lp-section__title">Browse by Category</h2>
+            <div className="lp-section__label">{t('Discover')}</div>
+            <h2 className="lp-section__title">{t('Browse by Category')}</h2>
           </header>
           <div className="lp-cat-grid">
             {CATEGORIES.map(cat => {
@@ -350,7 +353,7 @@ const Home = () => {
                       ? <img src={photo} alt="" loading="lazy" draggable="false" />
                       : <span className="lp-cat-card__icon">{cat.icon}</span>}
                   </span>
-                  <span className="lp-cat-card__name">{cat.name}</span>
+                  <span className="lp-cat-card__name">{t(cat.name)}</span>
                 </Link>
               );
             })}
@@ -364,14 +367,14 @@ const Home = () => {
       <section className="lp-voices">
         <Mandala className="lp-voices__mandala" />
         <div className="container lp-voices__inner">
-          <div className="lp-section__label lp-voices__label">From Our Community</div>
+          <div className="lp-section__label lp-voices__label">{t('From Our Community')}</div>
           <div className="lp-voices__stage">
             {VOICES.map((v, i) => (
               <div
                 key={i}
                 className={`lp-voice ${i === activeVoice ? 'lp-voice--active' : i === (activeVoice + VOICES.length - 1) % VOICES.length ? 'lp-voice--prev' : 'lp-voice--next'}`}
               >
-                <p className="lp-voice__quote">"{v.quote}"</p>
+                <p className="lp-voice__quote">“{t(v.quote)}”</p>
                 <div className="lp-voice__credit">
                   <span className="lp-voice__name">{v.name}</span>
                   <span className="lp-voice__loc">📍 {v.loc}</span>
@@ -397,16 +400,16 @@ const Home = () => {
       <section className="lp-section lp-how">
         <div className="container">
           <header className="lp-section__header lp-section__header--center">
-            <div className="lp-section__label">The Archive</div>
-            <h2 className="lp-section__title">How Preservation Works</h2>
+            <div className="lp-section__label">{t('The Archive')}</div>
+            <h2 className="lp-section__title">{t('How Preservation Works')}</h2>
           </header>
           <div className="lp-how__steps">
             {PROCESS.map((p, i) => (
               <div key={i} className="lp-how__step">
                 <div className="lp-how__step-num">0{i + 1}</div>
                 <div className="lp-how__step-icon">{p.icon}</div>
-                <h3 className="lp-how__step-title">{p.step}</h3>
-                <p className="lp-how__step-desc">{p.desc}</p>
+                <h3 className="lp-how__step-title">{t(p.step)}</h3>
+                <p className="lp-how__step-desc">{t(p.desc)}</p>
                 {i < PROCESS.length - 1 && <div className="lp-how__connector" />}
               </div>
             ))}
@@ -421,9 +424,9 @@ const Home = () => {
         <section className="lp-section">
           <div className="container">
             <header className="lp-section__header">
-              <div className="lp-section__label">Fresh from the Archives</div>
-              <h2 className="lp-section__title">Recently Added</h2>
-              <Link to="/explore?sort=-createdAt" className="lp-section__link">View all →</Link>
+              <div className="lp-section__label">{t('Fresh from the Archives')}</div>
+              <h2 className="lp-section__title">{t('Recently Added')}</h2>
+              <Link to="/explore?sort=-createdAt" className="lp-section__link">{t('View all →')}</Link>
             </header>
             <div className="grid-3">
               {recent.map(s => <StoryCard key={s._id} story={s} />)}
@@ -438,25 +441,23 @@ const Home = () => {
       <section className="lp-cta">
         <Mandala className="lp-cta__mandala" />
         <div className="container lp-cta__inner">
-          <p className="lp-cta__eyebrow">✦ Join the Archive ✦</p>
+          <p className="lp-cta__eyebrow">✦ {t('Join the Archive')} ✦</p>
           <h2 className="lp-cta__title">
-            Your village has a story<br />
-            the world should hear.
+            {t('Your village has a story')}<br />
+            {t('the world should hear.')}
           </h2>
           <p className="lp-cta__body">
-            Every family holds a legend passed through generations. Every region has a haunting
-            no outsider has written down. Help us preserve oral heritage from around the world before
-            the last teller falls silent.
+            {t('Every family holds a legend passed through generations. Every region has a haunting no outsider has written down. Help us preserve oral heritage from around the world before the last teller falls silent.')}
           </p>
           <div className="lp-cta__actions">
             {user ? (
-              <Link to="/contribute" className="lp-cta__btn-primary">Share Your Story →</Link>
+              <Link to="/contribute" className="lp-cta__btn-primary">{t('Share Your Story →')}</Link>
             ) : (
               <>
                 <button className="lp-cta__btn-primary" onClick={() => dispatch(openAuthModal('register'))}>
-                  Create Free Account
+                  {t('Create Free Account')}
                 </button>
-                <Link to="/explore" className="lp-cta__btn-secondary">Browse First</Link>
+                <Link to="/explore" className="lp-cta__btn-secondary">{t('Browse First')}</Link>
               </>
             )}
           </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { getCategory } from '../../assets/data/categories';
+import { useI18n } from '../../i18n';
 import './StoryCard.css';
 
 const Stars = ({ rating }) => {
@@ -14,6 +15,7 @@ const Stars = ({ rating }) => {
 };
 
 const StoryCard = ({ story, size = 'normal' }) => {
+  const { t, lang } = useI18n();
   if (!story) return null;
 
   const placeholderImg = `https://ui-avatars.com/api/?name=${encodeURIComponent(story.title)}&size=400&background=1E1736&color=B78C3E&bold=true&length=2`;
@@ -29,13 +31,13 @@ const StoryCard = ({ story, size = 'normal' }) => {
           loading="lazy"
         />
         <div className="story-card__image-overlay" />
-        {story.isFeatured && <span className="story-card__featured-badge">⭐ Featured</span>}
+        {story.isFeatured && <span className="story-card__featured-badge">⭐ {t('Featured')}</span>}
         {category && (
           <span
             className="story-card__cat-badge"
             style={{ '--cat-color': category.color || 'var(--gold)' }}
           >
-            {category.icon} {category.name}
+            {category.icon} {t(category.name)}
           </span>
         )}
       </div>
@@ -46,10 +48,10 @@ const StoryCard = ({ story, size = 'normal' }) => {
           <span className="story-card__views">👁 {story.views?.toLocaleString() || 0}</span>
         </div>
 
-        <h3 className="story-card__title">{story.title}</h3>
+        <h3 className="story-card__title" lang={story.translatedLang}>{story.title}</h3>
 
         {size !== 'compact' && (
-          <p className="story-card__excerpt">
+          <p className="story-card__excerpt" lang={story.translatedLang}>
             {story.shortDescription?.slice(0, 120)}{story.shortDescription?.length > 120 ? '…' : ''}
           </p>
         )}
@@ -58,12 +60,12 @@ const StoryCard = ({ story, size = 'normal' }) => {
           <div className="story-card__rating">
             <Stars rating={story.averageRating || 0} />
             <span className="story-card__rating-num">
-              {story.averageRating ? story.averageRating.toFixed(1) : 'Unrated'}
+              {story.averageRating ? story.averageRating.toFixed(1) : t('Unrated')}
             </span>
           </div>
           {story.contributor && (
             <span className="story-card__contributor">
-              by {story.contributor.name || story.contributor.username}
+              {t('by')} {story.contributor.name || story.contributor.username}
             </span>
           )}
         </div>

@@ -111,6 +111,11 @@ const authSlice = createSlice({
     },
     clearError: (state) => { state.error = null; },
     clearPendingVerification: (state) => { state.pendingVerificationEmail = null; },
+    setPreferredLanguage: (state, action) => {
+      if (!state.user) return;
+      state.user = { ...state.user, preferredLanguage: action.payload };
+      localStorage.setItem('gathalok_user', JSON.stringify(state.user));
+    },
   },
   extraReducers: (builder) => {
     const pending = (state) => { state.loading = true; state.error = null; };
@@ -183,5 +188,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearError, clearPendingVerification } = authSlice.actions;
+export const { logout, clearError, clearPendingVerification, setPreferredLanguage } = authSlice.actions;
 export default authSlice.reducer;

@@ -45,7 +45,8 @@ const notificationSchema = new mongoose.Schema({
   sender:    { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   type: {
     type: String,
-    enum: ['story_approved', 'story_rejected', 'story_changes', 'story_resubmitted', 'comment', 'reply', 'like', 'follow', 'achievement', 'feature', 'announcement'],
+    enum: ['story_approved', 'story_rejected', 'story_changes', 'story_resubmitted', 'comment', 'reply', 'like', 'follow', 'achievement', 'feature', 'announcement',
+      'translation_submitted', 'translation_approved', 'translation_rejected'],
     required: true,
   },
   title:   { type: String, required: true },

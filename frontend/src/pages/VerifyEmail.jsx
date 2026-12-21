@@ -5,8 +5,10 @@ import toast from 'react-hot-toast';
 import { verifyEmail } from '../store/slices/authSlice';
 import { openAuthModal } from '../store/slices/uiSlice';
 import './AuthPage.css';
+import { useI18n } from '../i18n';
 
 const VerifyEmail = () => {
+  const { t } = useI18n();
   const { token } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -25,7 +27,7 @@ const VerifyEmail = () => {
       if (res.meta.requestStatus === 'fulfilled') {
         setStatus('success');
         setMessage(res.payload.message || 'Your email has been verified.');
-        if (res.payload.token) toast.success('Welcome to GathaLok!');
+        if (res.payload.token) toast.success(t('Welcome to GathaLok!'));
       } else {
         setStatus('error');
         setMessage(res.payload?.message || 'This verification link is invalid or has expired.');
@@ -46,18 +48,18 @@ const VerifyEmail = () => {
         {status === 'verifying' && (
           <>
             <div className="auth-page__icon">⏳</div>
-            <h1 className="auth-page__title">Verifying…</h1>
-            <p className="auth-page__subtitle">Please wait while we confirm your email.</p>
+            <h1 className="auth-page__title">{t('Verifying…')}</h1>
+            <p className="auth-page__subtitle">{t('Please wait while we confirm your email.')}</p>
           </>
         )}
 
         {status === 'success' && (
           <>
             <div className="auth-page__icon">✅</div>
-            <h1 className="auth-page__title">Email Verified</h1>
+            <h1 className="auth-page__title">{t('Email Verified')}</h1>
             <p className="auth-page__subtitle">{message}</p>
             <button className="btn btn-gold btn-full btn-lg" onClick={() => navigate('/')}>
-              {user ? 'Continue to GathaLok' : 'Go to Home'}
+              {user ? t('Continue to GathaLok') : t('Go to Home')}
             </button>
           </>
         )}
@@ -65,7 +67,7 @@ const VerifyEmail = () => {
         {status === 'error' && (
           <>
             <div className="auth-page__icon">⚠️</div>
-            <h1 className="auth-page__title">Verification Failed</h1>
+            <h1 className="auth-page__title">{t('Verification Failed')}</h1>
             <p className="auth-page__subtitle">{message}</p>
             <button
               className="btn btn-gold btn-full btn-lg"
@@ -77,7 +79,7 @@ const VerifyEmail = () => {
         )}
 
         <p className="auth-page__switch">
-          <Link to="/">← Back to Home</Link>
+          <Link to="/">{t('← Back to Home')}</Link>
         </p>
       </div>
     </div>

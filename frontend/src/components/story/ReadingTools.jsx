@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ThemeToggle from '../layout/ThemeToggle';
+import { useI18n } from '../../i18n';
 import './ReadingTools.css';
 
 const KEY = 'gathalok_text_size';
@@ -24,27 +25,29 @@ export const ReadingProgress = ({ target }) => {
 };
 
 const ReadingTools = ({ minutes, size, onSize, bookmarked, onBookmark, onShare }) => {
+  const { t } = useI18n();
   const at = SIZES.indexOf(size);
   const change = (d) => { const n = SIZES[Math.min(SIZES.length - 1, Math.max(0, at + d))]; onSize(n); try { localStorage.setItem(KEY, String(n)); } catch { /* private mode */ } };
   return (
-    <div className="read-tools" role="group" aria-label="Reading tools">
-      <span className="read-tools__time">{minutes} min read</span>
-      <button type="button" onClick={() => change(-1)} disabled={at === 0} aria-label="Smaller text" title="Smaller text"><span className="read-tools__a">A</span></button>
-      <button type="button" onClick={() => change(1)} disabled={at === SIZES.length - 1} aria-label="Larger text" title="Larger text"><span className="read-tools__a is-big">A</span></button>
+    <div className="read-tools" role="group" aria-label={t('Reading tools')}>
+      <span className="read-tools__time">{t('{n} min read', { n: minutes })}</span>
+      <button type="button" onClick={() => change(-1)} disabled={at === 0} aria-label={t('Smaller text')} title={t('Smaller text')}><span className="read-tools__a">A</span></button>
+      <button type="button" onClick={() => change(1)} disabled={at === SIZES.length - 1} aria-label={t('Larger text')} title={t('Larger text')}><span className="read-tools__a is-big">A</span></button>
       <ThemeToggle label />
       <span className="read-tools__gap" />
-      <button type="button" onClick={onBookmark} aria-pressed={bookmarked}>{bookmarked ? 'Saved' : 'Save'}</button>
-      <button type="button" onClick={onShare}>Share</button>
+      <button type="button" onClick={onBookmark} aria-pressed={bookmarked}>{bookmarked ? t('Saved') : t('Save')}</button>
+      <button type="button" onClick={onShare}>{t('Share')}</button>
     </div>
   );
 };
 
 /** Links to the parts of a long tale. */
 export const PartsList = ({ heads }) => {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if (heads.length < 3) return null;
   return (
-    <details className="read-parts" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}><summary>Parts of this tale</summary>
+    <details className="read-parts" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}><summary>{t('Parts of this tale')}</summary>
       <ol>{heads.map((h) => <li key={h.id}><a href={`#${h.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth' }); }}>{h.text}</a></li>)}</ol></details>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchStory } from '../store/slices/storySlice';
 import { openAuthModal } from '../store/slices/uiSlice';
@@ -12,6 +12,7 @@ import ReadingTools, { ReadingProgress, PartsList, readTextSize } from '../compo
 import { storyToHtml, htmlToWords, htmlForPage, readingMinutes } from '../components/story/storyFormat';
 import { getCategory } from '../assets/data/categories';
 import toast from 'react-hot-toast';
+import { useI18n } from '../i18n';
 import './StoryDetail.css';
 
 const Stars = ({ value, interactive, onRate }) => (
@@ -29,6 +30,7 @@ const Stars = ({ value, interactive, onRate }) => (
 );
 
 const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, storyId, depth = 0 }) => {
+  const { t, lang } = useI18n();
   const [showReplyBox, setShowReplyBox] = React.useState(false);
   const [replyText, setReplyText] = React.useState('');
   const [replyLoading, setReplyLoading] = React.useState(false);
@@ -45,7 +47,7 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
       setReplies(res.data.data || []);
       setRepliesLoaded(true);
       setShowReplies(true);
-    } catch { toast.error('Failed to load replies.'); }
+    } catch { toast.error(t('Failed to load replies.')); }
     setLoadingReplies(false);
   };
 
@@ -81,8 +83,8 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
       setReplyText('');
       setShowReplyBox(false);
       if (onReply) onReply(comment._id);
-      toast.success('Reply posted!');
-    } catch { toast.error('Failed to post reply.'); }
+      toast.success(t('Reply posted!'));
+    } catch { toast.error(t('Failed to post reply.')); }
     setReplyLoading(false);
   };
 
@@ -96,8 +98,8 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
       </div>
       <div className="comment__body">
         <div className="comment__header">
-          <span className="comment__author">{comment.author?.name || 'Anonymous'}</span>
-          <span className="comment__date">{new Date(comment.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          <span className="comment__author">{comment.author?.name || t('Anonymous')}</span>
+          <span className="comment__date">{new Date(comment.createdAt).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
         </div>
         <p className="comment__content">{comment.content}</p>
         <div className="comment__actions">
@@ -106,21 +108,21 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
           </button>
           {userId && depth === 0 && (
             <button className="comment__reply-btn" onClick={() => setShowReplyBox(v => !v)}>
-              ↩ Reply
+              ↩ {t('Reply')}
             </button>
           )}
           {replyCount > 0 && depth === 0 && (
             <button className="comment__show-replies-btn" onClick={loadReplies} disabled={loadingReplies}>
-              {loadingReplies ? '…' : showReplies ? `▲ Hide replies` : `▼ ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'}`}
+              {loadingReplies ? '…' : showReplies ? `▲ ${t('Hide replies')}` : `▼ ${replyCount === 1 ? t('1 reply') : t('{n} replies', { n: replyCount })}`}
             </button>
           )}
           {userId && userId !== comment.author?._id && (
-            <button className="comment__report-btn" onClick={() => onReport && onReport(comment._id, 'comment')} title="Report comment">
-              ⚑ Report
+            <button className="comment__report-btn" onClick={() => onReport && onReport(comment._id, 'comment')} title={t('Report comment')}>
+              ⚑ {t('Report')}
             </button>
           )}
           {userId === comment.author?._id && (
-            <button className="comment__delete-btn" onClick={() => onDelete(comment._id)}>Delete</button>
+            <button className="comment__delete-btn" onClick={() => onDelete(comment._id)}>{t('Delete')}</button>
           )}
         </div>
 
@@ -130,13 +132,13 @@ const CommentItem = ({ comment, onLike, onDelete, onReply, onReport, userId, sto
               className="form-textarea comment__reply-textarea"
               value={replyText}
               onChange={e => setReplyText(e.target.value)}
-              placeholder="Write a reply…"
+              placeholder={t('Write a reply…')}
               rows={2}
             />
             <div className="comment__reply-actions">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowReplyBox(false)}>Cancel</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowReplyBox(false)}>{t('Cancel')}</button>
               <button type="submit" className="btn btn-gold btn-sm" disabled={!replyText.trim() || replyLoading}>
-                {replyLoading ? 'Posting…' : 'Reply'}
+                {replyLoading ? t('Posting…') : t('Reply')}
               </button>
             </div>
           </form>
@@ -168,6 +170,11 @@ const StoryDetail = () => {
   const dispatch = useDispatch();
   const { current: story, loading, error } = useSelector(s => s.stories);
   const { user } = useSelector(s => s.auth);
+  const { t, lang: uiLang } = useI18n();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The reading language comes from the address (?lang=hi), otherwise from the website language.
+  const urlLang = searchParams.get('lang');
+  const readLang = urlLang === 'hi' || urlLang === 'en' ? urlLang : uiLang;
 
   const [bookmarked, setBookmarked] = useState(false);
   const [liked, setLiked] = useState(false);
@@ -191,17 +198,57 @@ const StoryDetail = () => {
   const words = useMemo(() => htmlToWords(html), [html]);
   const heads = useMemo(() => htmlForPage(html).heads, [html]);
 
+  // Translated title, description, <html lang> and the alternate-language links for search engines.
+  const shownLang = story?.language || null;
+  const altKey = (story?.availableLanguages || []).join(',');
   useEffect(() => {
     if (!story?.title) return undefined;
     const before = document.title;
     document.title = `${story.title} | GathaLok`;
-    return () => { document.title = before; };
-  }, [story?.title]);
+    const undo = [];
+    const setMeta = (selector, make, content) => {
+      let el = document.head.querySelector(selector); let created = false;
+      if (!el) { el = make(); document.head.appendChild(el); created = true; }
+      const prev = el.getAttribute('content');
+      el.setAttribute('content', content);
+      undo.push(() => { if (created) el.remove(); else if (prev !== null) el.setAttribute('content', prev); });
+    };
+    const description = (story.shortDescription || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (description) {
+      setMeta('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' }), description);
+      setMeta('meta[property="og:description"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:description'); return m; }, description);
+    }
+    setMeta('meta[property="og:title"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:title'); return m; }, `${story.title} | GathaLok`);
+    const previousLang = document.documentElement.lang;
+    if (shownLang) document.documentElement.lang = shownLang;
+    const base = `${window.location.origin}/stories/${encodeURIComponent(slug)}`;
+    const link = (rel, href, hreflang) => {
+      const el = document.createElement('link'); el.rel = rel; el.href = href; if (hreflang) el.hreflang = hreflang;
+      el.setAttribute('data-story-seo', '1'); document.head.appendChild(el); undo.push(() => el.remove());
+    };
+    if (shownLang) link('canonical', `${base}?lang=${shownLang}`);
+    const langs = altKey ? altKey.split(',') : [];
+    if (langs.length > 1) {
+      langs.forEach((l) => link('alternate', `${base}?lang=${l}`, l));
+      link('alternate', `${base}?lang=${langs[0]}`, 'x-default');
+    }
+    return () => { document.title = before; document.documentElement.lang = previousLang; undo.forEach((fn) => fn()); };
+  }, [story?.title, story?.shortDescription, shownLang, altKey, slug]);
 
   useEffect(() => {
-    dispatch(fetchStory(slug));
+    dispatch(fetchStory({ slug, lang: readLang }));
     window.scrollTo(0, 0);
-  }, [slug, dispatch]);
+  }, [slug, readLang, dispatch]);
+
+  // Changing the website language while reading also changes the language of the tale (when it can).
+  const firstLang = useRef(uiLang);
+  useEffect(() => {
+    if (firstLang.current === uiLang) return;
+    firstLang.current = uiLang;
+    setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set('lang', uiLang); return next; }, { replace: true });
+  }, [uiLang, setSearchParams]);
+
+  const chooseReadLang = (l) => setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set('lang', l); return next; }, { replace: true });
 
   // Comments come 20 at a time; "Load more comments" asks for the next page.
   const loadComments = async (storyId, pageNum) => {
@@ -215,7 +262,7 @@ const StoryDetail = () => {
   const loadMoreComments = async () => {
     if (loadingMore || commentPage >= commentPages) return;
     setLoadingMore(true);
-    try { await loadComments(story._id, commentPage + 1); } catch { toast.error('Failed to load comments.'); }
+    try { await loadComments(story._id, commentPage + 1); } catch { toast.error(t('Failed to load comments.')); }
     setLoadingMore(false);
   };
 
@@ -252,7 +299,7 @@ const StoryDetail = () => {
       const res = await api.post(`/bookmarks/${story._id}`);
       setBookmarked(res.data.bookmarked);
       toast.success(res.data.message);
-    } catch { toast.error('Failed to bookmark.'); }
+    } catch { toast.error(t('Failed to bookmark.')); }
   };
 
   const handleLikeStory = async () => {
@@ -261,8 +308,8 @@ const StoryDetail = () => {
       const res = await api.patch(`/stories/${story._id}/like`);
       setLiked(res.data.liked);
       setLikesCount(res.data.likesCount);
-      toast.success(res.data.liked ? '❤️ Liked!' : 'Like removed.');
-    } catch { toast.error('Failed to like.'); }
+      toast.success(res.data.liked ? t('❤️ Liked!') : t('Like removed.'));
+    } catch { toast.error(t('Failed to like.')); }
   };
 
   const handleRate = async (value) => {
@@ -270,8 +317,8 @@ const StoryDetail = () => {
     try {
       const res = await api.post(`/ratings/${story._id}`, { value });
       setUserRating(value);
-      toast.success(`Rated ${value} ★`);
-    } catch { toast.error('Failed to rate.'); }
+      toast.success(t('Rated {n} ★', { n: value }));
+    } catch { toast.error(t('Failed to rate.')); }
   };
 
   const handleComment = async (e) => {
@@ -284,8 +331,8 @@ const StoryDetail = () => {
       setComments(prev => [res.data.data, ...prev]);
       setCommentTotal(n => n + 1);
       setCommentText('');
-      toast.success('Comment posted!');
-    } catch { toast.error('Failed to post comment.'); }
+      toast.success(t('Comment posted!'));
+    } catch { toast.error(t('Failed to post comment.')); }
     setCommentLoading(false);
   };
 
@@ -302,14 +349,14 @@ const StoryDetail = () => {
   };
 
   const handleDeleteComment = async (commentId) => {
-    if (!window.confirm('Delete this comment? This cannot be undone.')) return false;
+    if (!window.confirm(t('Delete this comment? This cannot be undone.'))) return false;
     try {
       await api.delete(`/comments/${commentId}`);
       setComments(prev => prev.filter(c => c._id !== commentId));
       setCommentTotal(n => Math.max(0, n - 1));
-      toast.success('Comment deleted.');
+      toast.success(t('Comment deleted.'));
       return true;
-    } catch { toast.error('Failed to delete.'); return false; }
+    } catch { toast.error(t('Failed to delete.')); return false; }
   };
 
   const handleReport = (targetId, targetType) => {
@@ -319,13 +366,13 @@ const StoryDetail = () => {
   };
 
   const submitReport = async () => {
-    if (!reportReason) { toast.error('Please select a reason.'); return; }
+    if (!reportReason) { toast.error(t('Please select a reason.')); return; }
     setReportLoading(true);
     try {
       await api.post('/stories/report', { targetId: reportModal.targetId, targetType: reportModal.targetType, reason: reportReason });
-      toast.success('Report submitted. Thank you!');
+      toast.success(t('Report submitted. Thank you!'));
       setReportModal(null);
-    } catch { toast.error('Failed to submit report.'); }
+    } catch { toast.error(t('Failed to submit report.')); }
     setReportLoading(false);
   };
 
@@ -336,14 +383,14 @@ const StoryDetail = () => {
       try { await navigator.share({ title: story.title, text: story.shortDescription, url }); } catch { /* closed by the reader */ }
       return;
     }
-    try { await navigator.clipboard.writeText(url); toast.success('Link copied'); } catch { toast.error('Could not copy. Copy the address from the bar above.'); }
+    try { await navigator.clipboard.writeText(url); toast.success(t('Link copied')); } catch { toast.error(t('Could not copy. Copy the address from the bar above.')); }
   };
 
   if (loading) return (
     <div className="story-detail story-detail--loading">
       <div className="loading-screen">
         <div className="spinner" />
-        <p>Summoning the tale…</p>
+        <p>{t('Summoning the tale…')}</p>
       </div>
     </div>
   );
@@ -353,9 +400,9 @@ const StoryDetail = () => {
       <div className="container">
         <div className="empty-state" style={{ padding: '8rem 0' }}>
           <div className="icon">📜</div>
-          <h3>Story not found</h3>
-          <p>This tale may have been lost to time.</p>
-          <Link to="/explore" className="btn btn-gold" style={{ margin: '1rem auto 0' }}>Explore Stories</Link>
+          <h3>{t('Story not found')}</h3>
+          <p>{t('This tale may have been lost to time.')}</p>
+          <Link to="/explore" className="btn btn-gold" style={{ margin: '1rem auto 0' }}>{t('Explore Stories')}</Link>
         </div>
       </div>
     </div>
@@ -381,9 +428,9 @@ const StoryDetail = () => {
         <div className="story-detail__hero-content">
           {/* Breadcrumb */}
           <nav className="story-detail__breadcrumb">
-            <Link to="/">Home</Link>
+            <Link to="/">{t('Home')}</Link>
             <span>/</span>
-            <Link to="/explore">Explore</Link>
+            <Link to="/explore">{t('Explore')}</Link>
             <span>/</span>
             <Link to={`/countries/${encodeURIComponent(story.country)}`}>{story.country}</Link>
             <span>/</span>
@@ -393,25 +440,41 @@ const StoryDetail = () => {
           <div className="story-detail__meta-row">
             {story.category && (
               <span className="badge badge-gold">
-                {getCategory(story.category)?.icon} {getCategory(story.category)?.name}
+                {getCategory(story.category)?.icon} {t(getCategory(story.category)?.name)}
               </span>
             )}
-            {story.isFeatured && <span className="badge badge-saffron">⭐ Featured</span>}
+            {story.isFeatured && <span className="badge badge-saffron">⭐ {t('Featured')}</span>}
           </div>
 
-          <h1 className="story-detail__title">{story.title}</h1>
+          <h1 className="story-detail__title" lang={shownLang || undefined}>{story.title}</h1>
+
+          {story.availableLanguages?.length > 1 && (
+            <div className="story-lang" role="group" aria-label={t('Reading language')}>
+              {story.availableLanguages.map((l) => (
+                <button key={l} type="button" lang={l} className={`story-lang__btn ${story.language === l ? 'story-lang__btn--active' : ''}`} aria-pressed={story.language === l} onClick={() => chooseReadLang(l)}>{l === 'hi' ? 'हिन्दी' : 'English'}</button>
+              ))}
+            </div>
+          )}
+          {story.isFallback && (
+            <p className="story-lang__note" role="status">
+              {readLang === 'hi' ? 'हिन्दी में अभी उपलब्ध नहीं — English दिखा रहे हैं' : 'Not available in English yet — showing हिन्दी'}
+            </p>
+          )}
+          {story.translationOutdated && story.language !== story.originalLanguage && (
+            <p className="story-lang__note story-lang__note--warn" role="status">{t('The original story was updated after this translation was made.')}</p>
+          )}
 
           {story.alternativeNames?.length > 0 && (
             <p className="story-detail__alt-names">
-              Also known as: {story.alternativeNames.join(', ')}
+              {t('Also known as:')} {story.alternativeNames.join(', ')}
             </p>
           )}
 
           <div className="story-detail__info-row">
             <span>📍 {story.country}</span>
-            <span>👁 {story.views?.toLocaleString()} views</span>
-            <span>★ {story.averageRating?.toFixed(1) || 'Unrated'} ({story.totalRatings || 0} ratings)</span>
-            <span>💬 {commentTotal} comments</span>
+            <span>👁 {story.views?.toLocaleString()} {t('views')}</span>
+            <span>★ {story.averageRating?.toFixed(1) || t('Unrated')} ({story.totalRatings || 0} {t('ratings')})</span>
+            <span>💬 {commentTotal} {t('comments')}</span>
           </div>
         </div>
       </div>
@@ -431,7 +494,7 @@ const StoryDetail = () => {
                     }
                   </div>
                   <div>
-                    <p className="story-detail__contributor-label">Contributed by</p>
+                    <p className="story-detail__contributor-label">{t('Contributed by')}</p>
                     <p className="story-detail__contributor-name">{story.contributor.name}</p>
                   </div>
                 </Link>
@@ -440,7 +503,7 @@ const StoryDetail = () => {
             )}
 
             {/* Short description */}
-            <blockquote className="story-detail__blockquote">
+            <blockquote className="story-detail__blockquote" lang={shownLang || undefined}>
               {story.shortDescription}
             </blockquote>
 
@@ -449,8 +512,8 @@ const StoryDetail = () => {
               title={story.title}
               parts={[
                 words,
-                story.origin ? `Historical origin.\n\n${story.origin}` : '',
-                story.significance ? `Cultural significance.\n\n${story.significance}` : '',
+                story.origin ? `${t('Historical Origin')}.\n\n${story.origin}` : '',
+                story.significance ? `${t('Cultural Significance')}.\n\n${story.significance}` : '',
               ]}
               locked={!user}
               onLockedClick={() => dispatch(openAuthModal('login'))}
@@ -461,22 +524,22 @@ const StoryDetail = () => {
 
             {/* Full Story */}
             <div className="story-detail__section story-detail__tale" ref={taleRef}>
-              <StoryContent html={html} />
+              <StoryContent html={html} lang={shownLang || undefined} />
             </div>
 
             {/* Origin */}
             {story.origin && (
               <div className="story-detail__section">
-                <h2 className="story-detail__section-title">Historical Origin</h2>
-                <div className="prose story-detail__note"><p>{story.origin}</p></div>
+                <h2 className="story-detail__section-title">{t('Historical Origin')}</h2>
+                <div className="prose story-detail__note" lang={shownLang || undefined}><p>{story.origin}</p></div>
               </div>
             )}
 
             {/* Cultural Significance */}
             {story.significance && (
               <div className="story-detail__section">
-                <h2 className="story-detail__section-title">Cultural Significance</h2>
-                <div className="prose story-detail__note"><p>{story.significance}</p></div>
+                <h2 className="story-detail__section-title">{t('Cultural Significance')}</h2>
+                <div className="prose story-detail__note" lang={shownLang || undefined}><p>{story.significance}</p></div>
               </div>
             )}
 
@@ -494,7 +557,7 @@ const StoryDetail = () => {
             {/* Image Gallery */}
             {story.images?.length > 0 && (
               <div className="story-detail__section">
-                <h2 className="story-detail__section-title">Gallery</h2>
+                <h2 className="story-detail__section-title">{t('Gallery')}</h2>
                 <div className="story-detail__gallery">
                   {story.images.map((img, i) => (
                     <div key={i} className="story-detail__gallery-item">
@@ -515,7 +578,7 @@ const StoryDetail = () => {
             {/* References */}
             {story.references?.length > 0 && (
               <div className="story-detail__section">
-                <h2 className="story-detail__section-title">References</h2>
+                <h2 className="story-detail__section-title">{t('References')}</h2>
                 <ul className="story-detail__references">
                   {story.references.map((ref, i) => (
                     <li key={i}>
@@ -530,16 +593,16 @@ const StoryDetail = () => {
 
             {/* Rating Section */}
             <div className="story-detail__section story-detail__rating-section">
-              <h2 className="story-detail__section-title">Rate This Story</h2>
+              <h2 className="story-detail__section-title">{t('Rate This Story')}</h2>
               <div className="story-detail__rating-widget">
                 <Stars value={userRating} interactive onRate={handleRate} />
                 <p className="story-detail__rating-hint">
                   {userRating > 0
-                    ? `You rated this ${userRating} star${userRating !== 1 ? 's' : ''}`
-                    : user ? 'Tap a star to rate' : 'Sign in to rate this story'}
+                    ? t('You rated this {n} stars', { n: userRating })
+                    : user ? t('Tap a star to rate') : t('Sign in to rate this story')}
                 </p>
                 <p className="story-detail__rating-avg">
-                  Average: {story.averageRating?.toFixed(1) || '—'} / 5 from {story.totalRatings || 0} readers
+                  {t('Average')}: {story.averageRating?.toFixed(1) || '—'} / 5 {t('from')} {story.totalRatings || 0} {t('readers')}
                 </p>
               </div>
             </div>
@@ -547,14 +610,14 @@ const StoryDetail = () => {
             {/* Comments */}
             <div className="story-detail__section" id="comments">
               <h2 className="story-detail__section-title">
-                Community Discussion ({commentTotal})
+                {t('Community Discussion')} ({commentTotal})
               </h2>
 
               {/* Comment form */}
               <form className="comment-form" onSubmit={handleComment}>
                 <textarea
                   className="form-textarea"
-                  placeholder={user ? 'Share your thoughts on this legend…' : 'Sign in to join the discussion'}
+                  placeholder={user ? t('Share your thoughts on this legend…') : t('Sign in to join the discussion')}
                   value={commentText}
                   onChange={e => setCommentText(e.target.value)}
                   disabled={!user}
@@ -566,14 +629,14 @@ const StoryDetail = () => {
                       type="button"
                       className="btn btn-ghost btn-sm"
                       onClick={() => dispatch(openAuthModal('login'))}
-                    >Sign in to comment</button>
+                    >{t('Sign in to comment')}</button>
                   )}
                   {user && (
                     <button
                       type="submit"
                       className="btn btn-gold btn-sm"
                       disabled={!commentText.trim() || commentLoading}
-                    >{commentLoading ? 'Posting…' : 'Post Comment'}</button>
+                    >{commentLoading ? t('Posting…') : t('Post Comment')}</button>
                   )}
                 </div>
               </form>
@@ -581,7 +644,7 @@ const StoryDetail = () => {
               {/* Comment list */}
               <div className="comments-list">
                 {comments.length === 0 ? (
-                  <p className="comments-empty">Be the first to share your thoughts on this legend.</p>
+                  <p className="comments-empty">{t('Be the first to share your thoughts on this legend.')}</p>
                 ) : (
                   comments.map(c => (
                     <CommentItem
@@ -598,7 +661,7 @@ const StoryDetail = () => {
                 )}
                 {commentPage < commentPages && (
                   <button type="button" className="btn btn-ghost btn-sm" style={{ margin: '1rem auto 0', display: 'flex' }} onClick={loadMoreComments} disabled={loadingMore}>
-                    {loadingMore ? 'Loading…' : 'Load more comments'}
+                    {loadingMore ? t('Loading…') : t('Load more comments')}
                   </button>
                 )}
               </div>
@@ -614,7 +677,7 @@ const StoryDetail = () => {
                   to={`/contribute/edit/${story._id}`}
                   className="story-detail__action-btn story-detail__action-btn--active"
                 >
-                  ✎ Edit Story
+                  ✎ {t('Edit Story')}
                 </Link>
               )}
               {user && !(story.contributor && user._id === story.contributor._id) && (
@@ -622,50 +685,50 @@ const StoryDetail = () => {
                   className="story-detail__action-btn story-detail__action-btn--report"
                   onClick={() => handleReport(story._id, 'story')}
                 >
-                  ⚑ Report Story
+                  ⚑ {t('Report Story')}
                 </button>
               )}
               <button
                 className={`story-detail__action-btn ${liked ? 'story-detail__action-btn--active' : ''}`}
                 onClick={handleLikeStory}
               >
-                {liked ? '❤️' : '🤍'} {likesCount > 0 ? likesCount : ''} {liked ? 'Liked' : 'Like'}
+                {liked ? '❤️' : '🤍'} {likesCount > 0 ? likesCount : ''} {liked ? t('Liked') : t('Like')}
               </button>
               <button
                 className={`story-detail__action-btn ${bookmarked ? 'story-detail__action-btn--active' : ''}`}
                 onClick={handleBookmark}
               >
-                {bookmarked ? '🔖 Bookmarked' : '🔖 Bookmark'}
+                {bookmarked ? `🔖 ${t('Bookmarked')}` : `🔖 ${t('Bookmark')}`}
               </button>
               <button className="story-detail__action-btn" onClick={handleShare}>
-                📤 Share
+                📤 {t('Share')}
               </button>
               <Link
                 to={`/explore?country=${encodeURIComponent(story.country)}`}
                 className="story-detail__action-btn"
               >
-                🗺 More from {story.country}
+                🗺 {t('More from')} {story.country}
               </Link>
             </div>
 
             {/* Story Info */}
             <div className="story-detail__info-card">
-              <h4>Story Details</h4>
+              <h4>{t('Story Details')}</h4>
               <dl className="story-detail__info-list">
-                <dt>Country</dt><dd>{story.country}</dd>
-                <dt>Category</dt><dd>{getCategory(story.category)?.icon} {getCategory(story.category)?.name}</dd>
-                <dt>Views</dt><dd>{story.views?.toLocaleString()}</dd>
-                <dt>Rating</dt><dd>★ {story.averageRating?.toFixed(1) || 'N/A'}</dd>
-                <dt>Added</dt><dd>{new Date(story.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</dd>
+                <dt>{t('Country')}</dt><dd>{story.country}</dd>
+                <dt>{t('Category')}</dt><dd>{getCategory(story.category)?.icon} {t(getCategory(story.category)?.name || '')}</dd>
+                <dt>{t('Views')}</dt><dd>{story.views?.toLocaleString()}</dd>
+                <dt>{t('Rating')}</dt><dd>★ {story.averageRating?.toFixed(1) || 'N/A'}</dd>
+                <dt>{t('Added')}</dt><dd>{new Date(story.createdAt).toLocaleDateString(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric' })}</dd>
               </dl>
             </div>
 
             {/* Related */}
             {story.related?.length > 0 && (
               <div className="story-detail__related">
-                <h4>Related Stories</h4>
+                <h4>{t('Related Stories')}</h4>
                 {story.related.map(r => (
-                  <Link key={r._id} to={`/stories/${r.slug}`} className="story-detail__related-item">
+                  <Link key={r._id} to={`/stories/${r.slug}${readLang ? `?lang=${readLang}` : ''}`} className="story-detail__related-item">
                     <div
                       className="story-detail__related-img"
                       style={{ backgroundImage: r.coverImage?.url ? `url(${r.coverImage.url})` : undefined }}
@@ -696,21 +759,21 @@ const StoryDetail = () => {
       {reportModal && (
         <div className="modal-overlay" onClick={() => setReportModal(null)}>
           <div className="modal-box" onClick={e => e.stopPropagation()}>
-            <h3 className="modal-title">Report {reportModal.targetType === 'story' ? 'Story' : 'Comment'}</h3>
-            <p className="modal-desc">Help us keep GathaLok accurate and respectful.</p>
+            <h3 className="modal-title">{reportModal.targetType === 'story' ? t('Report Story') : t('Report Comment')}</h3>
+            <p className="modal-desc">{t('Help us keep GathaLok accurate and respectful.')}</p>
             <div className="report-reasons">
               {['spam', 'inaccurate', 'offensive', 'copyright', 'other'].map(r => (
                 <label key={r} className={`report-reason ${reportReason === r ? 'report-reason--selected' : ''}`}>
                   <input type="radio" name="reason" value={r} checked={reportReason === r}
                     onChange={() => setReportReason(r)} />
-                  <span>{r.charAt(0).toUpperCase() + r.slice(1)}</span>
+                  <span>{t(r.charAt(0).toUpperCase() + r.slice(1))}</span>
                 </label>
               ))}
             </div>
             <div className="modal-actions">
-              <button className="btn btn-ghost btn-sm" onClick={() => setReportModal(null)}>Cancel</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setReportModal(null)}>{t('Cancel')}</button>
               <button className="btn btn-gold btn-sm" onClick={submitReport} disabled={reportLoading || !reportReason}>
-                {reportLoading ? 'Submitting…' : 'Submit Report'}
+                {reportLoading ? t('Submitting…') : t('Submit Report')}
               </button>
             </div>
           </div>

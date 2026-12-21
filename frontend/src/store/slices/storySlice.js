@@ -11,27 +11,29 @@ export const fetchStories = createAsyncThunk('stories/fetch', async (params, { r
   }
 });
 
-export const fetchStory = createAsyncThunk('stories/fetchOne', async (slug, { rejectWithValue }) => {
+// fetchStory('slug') or fetchStory({ slug, lang }). With a lang, the server sends the published translation too.
+export const fetchStory = createAsyncThunk('stories/fetchOne', async (arg, { rejectWithValue }) => {
   try {
-    const res = await api.get(`/stories/${slug}`);
+    const { slug, lang } = typeof arg === 'string' ? { slug: arg } : arg;
+    const res = await api.get(`/stories/${slug}`, { params: lang ? { lang } : undefined });
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Story not found');
   }
 });
 
-export const fetchFeatured = createAsyncThunk('stories/featured', async (_, { rejectWithValue }) => {
+export const fetchFeatured = createAsyncThunk('stories/featured', async (lang, { rejectWithValue }) => {
   try {
-    const res = await api.get('/stories/featured');
+    const res = await api.get('/stories/featured', { params: lang ? { lang } : undefined });
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message);
   }
 });
 
-export const fetchTrending = createAsyncThunk('stories/trending', async (_, { rejectWithValue }) => {
+export const fetchTrending = createAsyncThunk('stories/trending', async (lang, { rejectWithValue }) => {
   try {
-    const res = await api.get('/stories/trending');
+    const res = await api.get('/stories/trending', { params: lang ? { lang } : undefined });
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message);

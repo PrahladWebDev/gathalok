@@ -310,3 +310,6 @@
   .profile__actions { flex-wrap: wrap; }
   .profile__header-inner > *, .profile__hero-inner > * { min-width: 0; max-width: 100%; }
 }
+
+.profile__tr { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.profile__tr .profile__contrib-note { flex-basis: 100%; margin: 0; }

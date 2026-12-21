@@ -10,6 +10,12 @@ const storySchema = new mongoose.Schema({
     maxlength: [150, 'Title cannot exceed 150 characters'],
   },
   slug: { type: String, unique: true, index: true },
+
+  // The language this story was written in. Translations live in StoryTranslation and never replace it.
+  originalLanguage: { type: String, enum: ['en', 'hi'], default: 'en' },
+  // Goes up by 1 every time title, shortDescription, fullStory, storyHtml, origin or significance changes,
+  // so a translation can tell that the original moved on after it was made.
+  contentVersion: { type: Number, default: 1 },
   alternativeNames: [{ type: String, trim: true }],
 
   country: {

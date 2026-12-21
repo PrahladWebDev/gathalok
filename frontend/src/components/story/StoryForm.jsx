@@ -11,7 +11,7 @@ import '../../pages/Contribute.css';
 
 const STEPS = ['About the tale', 'Write it', 'Cover and details', 'Check and send'];
 const MIN = 100;
-export const EMPTY = { title: '', alternativeNames: '', country: '', category: '', shortDescription: '', storyHtml: '', origin: '', significance: '', tags: '', references: '', coverImage: null };
+export const EMPTY = { originalLanguage: 'en', title: '', alternativeNames: '', country: '', category: '', shortDescription: '', storyHtml: '', origin: '', significance: '', tags: '', references: '', coverImage: null };
 const list = (t, sep) => (t || '').split(sep).map((s) => s.trim()).filter(Boolean);
 
 /* ─── Copy kept in this browser, so a closed tab or lost connection costs nothing ─── */
@@ -86,6 +86,8 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
       references: list(form.references, '\n').map((r) => { const url = r.match(/https?:\/\/\S+/)?.[0] || ''; return { title: url ? r.replace(url, '').replace(/[\s:–-]+$/, '').trim() || url : r, url }; }),
       status: status === 'pending' && isAdmin ? 'approved' : status,
     };
+    // The language a tale is written in is chosen once, when it is created. Translations are made later.
+    if (!editing) payload.originalLanguage = form.originalLanguage === 'hi' ? 'hi' : 'en';
     if (!payload.category) delete payload.category;
     try { touched.current = false; await onSave(payload, status); kept.drop(storeKey); } catch (err) { touched.current = true; keepNow(); toast.error(err.message || 'Could not save. Try again.', { duration: 6000 }); setSaving(''); }
   };
@@ -99,7 +101,7 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
   /* ─── Fill from a file ─────────────────────────────────── */
   const fill = async (tale) => {
     setIncoming(null); setFound(null); setErrors({});
-    const has = { ...tale.form, ...(tale.storyHtml && { story: 1 }), ...(tale.cover && { cover: 1 }) }; const notes = [...tale.notes];
+    const has = { ...tale.form, ...(tale.form.originalLanguage && { language: 1 }), ...(tale.storyHtml && { story: 1 }), ...(tale.cover && { cover: 1 }) }; const notes = [...tale.notes];
     set({ ...EMPTY, ...tale.form });
     const lost = editor.current?.load(tale.storyHtml) || 0;
     if (lost) notes.push(`${lost === 1 ? 'A picture' : `${lost} pictures`} in the file ${lost === 1 ? 'is' : 'are'} only on the computer that made it. Add ${lost === 1 ? 'it' : 'them'} in step 2.`);
@@ -159,6 +161,11 @@ const StoryForm = ({ start = EMPTY, storeKey, onSave, isAdmin, editing = false, 
           )}
           <div className="form-group"><label className="form-label" htmlFor="f-title">Title</label><input className="form-input sf-title" maxLength={160} placeholder="The lady of Bhangarh fort" {...field('title')} />{Err('title')}</div>
           <div className="form-group"><label className="form-label" htmlFor="f-shortDescription">Short description</label><textarea className="form-textarea sf-short" maxLength={400} rows={3} placeholder="One or two lines that make people want to read it" {...field('shortDescription')} /><p className="form-hint-count">{form.shortDescription.length}/400</p>{Err('shortDescription')}</div>
+          {!editing && (
+            <div className="form-group"><label className="form-label" htmlFor="f-originalLanguage">Language of this tale</label>
+              <select className="form-select" {...field('originalLanguage')}><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select>
+              <p className="form-hint-count">Write the tale in this language. A translation can be added later from your profile.</p></div>
+          )}
           <div className="sf-two">
             <div className="form-group"><label className="form-label" htmlFor="f-country">Country</label><select className="form-select" {...field('country')}><option value="">Choose a country</option>{COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.emoji} {c.name}</option>)}</select>{Err('country')}</div>
             <div className="form-group"><label className="form-label" htmlFor="f-alternativeNames">Other names <span className="form-hint">(optional)</span></label><input className="form-input" placeholder="Separate them with commas" {...field('alternativeNames')} /></div>

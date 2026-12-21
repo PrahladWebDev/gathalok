@@ -403,3 +403,12 @@
 .story-detail__hero { background: var(--ink-2); } .story-detail__hero-image-wrap { background: none; }
 .story-detail__references { padding-left: 1.25rem; }
 .star-btn:not(.star-btn--filled) { -webkit-text-stroke: 1px var(--gold); }
+
+/* Reading language: English / हिन्दी (only when a published translation exists) */
+.story-lang { display: inline-flex; margin: 0.25rem 0 0.75rem; border: 1px solid var(--border-2); border-radius: 999px; overflow: hidden; }
+.story-lang__btn { border: 0; background: none; color: var(--ash-2); font-size: 0.8rem; font-weight: 600; padding: 0.35rem 1rem; transition: background var(--transition), color var(--transition); }
+.story-lang__btn:hover { background: var(--hover); color: var(--ash); }
+.story-lang__btn--active { background: var(--gold-fill); color: var(--on-gold); }
+.story-lang__btn--active:hover { background: var(--gold-fill-2); color: var(--on-gold); }
+.story-lang__note { display: block; margin: 0 0 0.75rem; font-size: 0.82rem; color: var(--muted); font-family: var(--font-ui); }
+.story-lang__note--warn { color: var(--warn); }

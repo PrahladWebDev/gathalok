@@ -3,6 +3,8 @@ const { Rating, Bookmark, ReadingHistory, Notification, Report } = require('../m
 const User = require('../models/User');
 const { checkAndAwardAchievements } = require('../utils/achievements');
 const { cleanStoryHtml } = require('../utils/storyHtml');
+const StoryTranslation = require('../models/StoryTranslation');
+const { CONTENT_FIELDS, parseLang, mergeTranslation, isOutdated, localizeList, searchTranslatedIds } = require('../utils/translation');
 
 const escapeRegex = (s) => String(s).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -82,6 +84,7 @@ exports.getStories = async (req, res) => {
         : { $and: [{ $gte: [len, range[0]] }, { $lt: [len, range[1]] }] };
     }
 
+    const lang = parseLang(req.query.lang);
     if (search) {
       const regex = new RegExp(escapeRegex(search), 'i');
       query.$or = [
@@ -91,6 +94,11 @@ exports.getStories = async (req, res) => {
         { alternativeNames: regex },
         { country: regex },
       ];
+      // With ?lang, titles and descriptions of published translations are searched too.
+      if (lang) {
+        const ids = await searchTranslatedIds(lang, regex);
+        if (ids.length) query.$or.push({ _id: { $in: ids } });
+      }
     }
 
     const skip = (page - 1) * limit;
@@ -107,6 +115,7 @@ exports.getStories = async (req, res) => {
         .lean(),
       Story.countDocuments(query),
     ]);
+    await localizeList(stories, lang);
 
     res.json({
       success: true,
@@ -200,7 +209,26 @@ exports.getStory = async (req, res) => {
       .limit(4)
       .lean();
 
-    res.json({ success: true, data: { ...story.toObject(), ...viewer, related } });
+    // Without ?lang the answer is exactly what it always was (the phone app depends on it).
+    const lang = parseLang(req.query.lang);
+    let data = { ...story.toObject(), ...viewer, related };
+    if (lang) {
+      const original = story.originalLanguage || 'en';
+      const published = await StoryTranslation.find({ storyId: story._id, status: 'published' }).lean();
+      const wanted = lang !== original ? published.find((t) => t.lang === lang) : null;
+      if (wanted) data = mergeTranslation(data, wanted);
+      await localizeList(related, lang);
+      data = {
+        ...data,
+        language: wanted ? lang : original,
+        originalLanguage: original,
+        availableLanguages: [original, ...published.map((t) => t.lang).filter((l) => l !== original)],
+        translationOutdated: wanted ? isOutdated(wanted, story) : false,
+        isFallback: lang !== original && !wanted,
+      };
+    }
+
+    res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch story.' });
   }
@@ -239,6 +267,7 @@ exports.createStory = async (req, res) => {
       shortDescription, fullStory, storyHtml, origin, significance,
       tags, references, coverImage, status,
     } = req.body;
+    const originalLanguage = parseLang(req.body.originalLanguage) || 'en';
 
     const isDraft = status === 'draft';
 
@@ -250,6 +279,7 @@ exports.createStory = async (req, res) => {
       : [];
 
     const storyData = {
+      originalLanguage,
       title,
       alternativeNames: alternativeNames || [],
       country,
@@ -309,7 +339,8 @@ exports.createStory = async (req, res) => {
 // ─── PUT /stories/:id ─────────────────────────────────────
 exports.updateStory = async (req, res) => {
   try {
-    let story = await Story.findById(req.params.id);
+    // storyHtml is loaded too, so a change of the formatted text can be noticed.
+    let story = await Story.findById(req.params.id).select('+storyHtml');
     if (!story) return res.status(404).json({ success: false, message: 'Story not found.' });
 
     const isOwner = story.contributor.toString() === req.user._id.toString();
@@ -376,6 +407,9 @@ exports.updateStory = async (req, res) => {
     }
     const wasLive = story.status === 'approved';
 
+    // Did the words of the story change? Then translations made before this are out of date.
+    const contentChanged = CONTENT_FIELDS.some((f) => updates[f] !== undefined && String(updates[f] ?? '') !== String(story[f] ?? ''));
+
     story.set(updates);
     const isDraft = story.status === 'draft';
     if (isDraft && !String(story.title || '').trim()) {
@@ -383,8 +417,11 @@ exports.updateStory = async (req, res) => {
     }
     if (!isDraft) await story.validate();
     // The address of a story stays the same when its title changes, so shared links keep working.
-    story = await Story.findByIdAndUpdate(req.params.id, updates, { new: true })
-      .populate('contributor', 'name username avatar');
+    story = await Story.findByIdAndUpdate(
+      req.params.id,
+      contentChanged ? { ...updates, $inc: { contentVersion: 1 } } : updates,
+      { new: true },
+    ).populate('contributor', 'name username avatar');
 
     if (story.status === 'approved' && !wasLive && isAdmin && story.contributor) {
       await User.findByIdAndUpdate(story.contributor._id, { $inc: { storiesWritten: 1 } });
@@ -433,6 +470,7 @@ exports.deleteStory = async (req, res) => {
       Rating.deleteMany({ story: story._id }),
       Bookmark.deleteMany({ story: story._id }),
       ReadingHistory.deleteMany({ story: story._id }),
+      StoryTranslation.deleteMany({ storyId: story._id }),
     ]);
 
     res.json({ success: true, message: 'Story deleted.' });
@@ -512,6 +550,7 @@ exports.getTrending = async (req, res) => {
       .sort('-views -averageRating')
       .limit(8)
       .lean();
+    await localizeList(stories, parseLang(req.query.lang));
     res.json({ success: true, data: stories });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch trending.' });
@@ -534,6 +573,7 @@ exports.getDaily = async (req, res) => {
       .skip(h % total)
       .populate('contributor', 'name username avatar')
       .lean();
+    if (story) await localizeList([story], parseLang(req.query.lang));
     res.json({ success: true, day, data: story });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch the tale of the day.' });
@@ -548,6 +588,7 @@ exports.getFeatured = async (req, res) => {
       .sort('-views')
       .limit(5)
       .lean();
+    await localizeList(stories, parseLang(req.query.lang));
     res.json({ success: true, data: stories });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch featured.' });

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Provider, useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
 import store from './store';
+import { I18nProvider, useI18n } from './i18n';
 
 // Layout
 import Navbar from './components/layout/Navbar';
@@ -32,6 +33,8 @@ import './index.css';
 // The editor is large, so readers do not download it. It loads when somebody starts to write.
 const Contribute = lazy(() => import('./pages/Contribute'));
 const ContributeEdit = lazy(() => import('./pages/ContributeEdit'));
+const TranslateStory = lazy(() => import('./pages/TranslateStory'));
+const AdminTranslations = lazy(() => import('./pages/AdminTranslations'));
 
 // ─── Route guards ─────────────────────────────────────────
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -56,6 +59,7 @@ const ScrollToTop = () => {
 // ─── App Shell ────────────────────────────────────────────
 const AppShell = () => {
   const { authModal } = useSelector(s => s.ui);
+  const { t } = useI18n();
 
   return (
     <BrowserRouter>
@@ -84,10 +88,12 @@ const AppShell = () => {
           <Route path="/history"      element={<ProtectedRoute><Profile initialTab="history" /></ProtectedRoute>} />
           <Route path="/contribute"   element={<ProtectedRoute><Contribute /></ProtectedRoute>} />
           <Route path="/contribute/edit/:id" element={<ProtectedRoute><ContributeEdit /></ProtectedRoute>} />
+          <Route path="/contribute/translate/:id/:lang" element={<ProtectedRoute><TranslateStory /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="/settings"     element={<ProtectedRoute><Settings /></ProtectedRoute>} />
 
           <Route path="/admin"        element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/translations" element={<ProtectedRoute adminOnly><AdminTranslations /></ProtectedRoute>} />
           <Route path="/admin/stories" element={<Navigate to="/admin?tab=pending" replace />} />
 
           {/* 404 */}
@@ -96,9 +102,9 @@ const AppShell = () => {
               <div className="container">
                 <div className="empty-state" style={{ padding: '10rem 0' }}>
                   <div className="icon">🌑</div>
-                  <h3>Page Not Found</h3>
-                  <p>The myth you're looking for doesn't exist here.</p>
-                  <a href="/" className="btn btn-gold" style={{ margin: '1.5rem auto 0', display: 'inline-flex' }}>Return Home</a>
+                  <h3>{t('Page Not Found')}</h3>
+                  <p>{t("The myth you're looking for doesn't exist here.")}</p>
+                  <a href="/" className="btn btn-gold" style={{ margin: '1.5rem auto 0', display: 'inline-flex' }}>{t('Return Home')}</a>
                 </div>
               </div>
             </div>
@@ -133,7 +139,9 @@ const AppShell = () => {
 const App = () => (
   <ErrorBoundary>
     <Provider store={store}>
-      <AppShell />
+      <I18nProvider>
+        <AppShell />
+      </I18nProvider>
     </Provider>
   </ErrorBoundary>
 );

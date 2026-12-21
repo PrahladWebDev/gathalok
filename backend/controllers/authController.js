@@ -14,6 +14,7 @@ const sendToken = (user, statusCode, res, message) => {
     role:     user.role,
     avatar:   user.avatar,
     bio:      user.bio,
+    preferredLanguage: user.preferredLanguage,
     achievements: user.achievements,
     storiesRead:  user.storiesRead,
     storiesWritten: user.storiesWritten,
@@ -111,12 +112,13 @@ exports.getMe = async (req, res) => {
 // ─── Update Profile ───────────────────────────────────────
 exports.updateProfile = async (req, res) => {
   try {
-    const { name, username, bio, country, avatar } = req.body;
+    const { name, username, bio, country, avatar, preferredLanguage } = req.body;
     const updates = {};
     if (name)                updates.name     = name;
     if (username)            updates.username = username;
     if (bio !== undefined)   updates.bio      = bio;
     if (country !== undefined) updates.country  = country;
+    if (['en', 'hi'].includes(preferredLanguage)) updates.preferredLanguage = preferredLanguage;
     // avatar comes as { url, publicId } from the Cloudinary upload step
     if (avatar && avatar.url) updates.avatar  = avatar;
 

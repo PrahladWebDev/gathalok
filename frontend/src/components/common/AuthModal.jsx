@@ -4,9 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { login, register, resendVerification, clearError, clearPendingVerification } from '../../store/slices/authSlice';
 import { closeAuthModal, openAuthModal } from '../../store/slices/uiSlice';
 import toast from 'react-hot-toast';
+import { useI18n } from '../../i18n';
 import './AuthModal.css';
 
 const AuthModal = () => {
+  const { t } = useI18n();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { authModal } = useSelector(s => s.ui);
@@ -34,7 +36,7 @@ const AuthModal = () => {
 
     if (res.meta.requestStatus === 'fulfilled') {
       if (isLogin) {
-        toast.success('Welcome back, seeker of tales!');
+        toast.success(t('Welcome back, seeker of tales!'));
         dispatch(closeAuthModal());
       }
       // register: stays open, shows the "check your email" panel below
@@ -46,7 +48,7 @@ const AuthModal = () => {
     if (!email) return;
     const res = await dispatch(resendVerification(email));
     if (res.meta.requestStatus === 'fulfilled') {
-      toast.success(res.payload.message || 'Verification email sent!');
+      toast.success(res.payload.message || t('Verification email sent!'));
     }
   };
 
@@ -69,22 +71,22 @@ const AuthModal = () => {
           </div>
 
           <div className="auth-modal__check-icon">✉️</div>
-          <h2 className="auth-modal__title" style={{ textAlign: 'center' }}>Check Your Email</h2>
+          <h2 className="auth-modal__title" style={{ textAlign: 'center' }}>{t('Check Your Email')}</h2>
           <p className="auth-modal__subtitle" style={{ textAlign: 'center' }}>
-            We've sent a verification link to <strong>{pendingVerificationEmail}</strong>.
-            Click it to activate your account, then sign in.
+            {t("We've sent a verification link to")} <strong>{pendingVerificationEmail}</strong>.{' '}
+            {t('Click it to activate your account, then sign in.')}
           </p>
 
           {error?.message && <p className="auth-modal__error">⚠ {error.message}</p>}
 
           <button className="btn btn-gold btn-full btn-lg" onClick={handleResend} disabled={loading}>
-            {loading ? 'Sending…' : 'Resend Verification Email'}
+            {loading ? t('Sending…') : t('Resend Verification Email')}
           </button>
 
           <p className="auth-modal__switch">
-            Already verified?{' '}
+            {t('Already verified?')}{' '}
             <button className="auth-modal__switch-btn" onClick={() => dispatch(openAuthModal('login'))}>
-              Sign in
+              {t('Sign in')}
             </button>
           </p>
         </div>
@@ -106,18 +108,18 @@ const AuthModal = () => {
         </div>
 
         <h2 className="auth-modal__title">
-          {isLogin ? 'Welcome Back' : 'Begin Your Journey'}
+          {isLogin ? t('Welcome Back') : t('Begin Your Journey')}
         </h2>
         <p className="auth-modal__subtitle">
           {isLogin
-            ? 'Sign in to continue exploring Indian folklore'
-            : 'Join thousands discovering India\'s mythological heritage'}
+            ? t('Sign in to continue exploring Indian folklore')
+            : t("Join thousands discovering India's mythological heritage")}
         </p>
 
         <form onSubmit={submit} className="auth-modal__form">
           {!isLogin && (
             <div className="form-group">
-              <label className="form-label">Full Name</label>
+              <label className="form-label">{t('Full Name')}</label>
               <input
                 className="form-input"
                 name="name"
@@ -130,7 +132,7 @@ const AuthModal = () => {
           )}
           {!isLogin && (
             <div className="form-group">
-              <label className="form-label">Username</label>
+              <label className="form-label">{t('Username')}</label>
               <input
                 className="form-input"
                 name="username"
@@ -138,13 +140,13 @@ const AuthModal = () => {
                 onChange={handle}
                 placeholder="arjunsharma"
                 pattern="[a-z0-9_]{3,20}"
-                title="3-20 chars: lowercase letters, numbers, underscores"
+                title={t('3-20 chars: lowercase letters, numbers, underscores')}
                 required
               />
             </div>
           )}
           <div className="form-group">
-            <label className="form-label">Email</label>
+            <label className="form-label">{t('Email')}</label>
             <input
               className="form-input"
               name="email"
@@ -157,10 +159,10 @@ const AuthModal = () => {
           </div>
           <div className="form-group">
             <div className="auth-modal__label-row">
-              <label className="form-label">Password</label>
+              <label className="form-label">{t('Password')}</label>
               {isLogin && (
                 <button type="button" className="auth-modal__forgot-btn" onClick={goToForgotPassword}>
-                  Forgot password?
+                  {t('Forgot password?')}
                 </button>
               )}
             </div>
@@ -170,7 +172,7 @@ const AuthModal = () => {
               type="password"
               value={form.password}
               onChange={handle}
-              placeholder={isLogin ? '••••••••' : 'Min 6 characters'}
+              placeholder={isLogin ? '••••••••' : t('Min 6 characters')}
               minLength={6}
               required
             />
@@ -181,30 +183,30 @@ const AuthModal = () => {
               <p>⚠ {error.message}</p>
               {error.notVerified && (
                 <button type="button" className="auth-modal__resend-link" onClick={handleResend} disabled={loading}>
-                  {loading ? 'Sending…' : 'Resend verification email'}
+                  {loading ? t('Sending…') : t('Resend verification email')}
                 </button>
               )}
             </div>
           )}
 
           <button type="submit" className="btn btn-gold btn-full btn-lg" disabled={loading}>
-            {loading ? 'Please wait…' : isLogin ? 'Sign In' : 'Create Account'}
+            {loading ? t('Please wait…') : isLogin ? t('Sign In') : t('Create Account')}
           </button>
         </form>
 
         <p className="auth-modal__switch">
-          {isLogin ? "Don't have an account? " : 'Already a member? '}
+          {isLogin ? t("Don't have an account?") + ' ' : t('Already a member?') + ' '}
           <button
             className="auth-modal__switch-btn"
             onClick={() => dispatch(openAuthModal(isLogin ? 'register' : 'login'))}
           >
-            {isLogin ? 'Join free' : 'Sign in'}
+            {isLogin ? t('Join free') : t('Sign in')}
           </button>
         </p>
 
         {!isLogin && (
           <p className="auth-modal__terms">
-            By joining, you agree to our Terms of Service and Privacy Policy.
+            {t('By joining, you agree to our Terms of Service and Privacy Policy.')}
           </p>
         )}
       </div>

@@ -7,6 +7,7 @@ import api from '../utils/api';
 import StoryCard from '../components/story/StoryCard';
 import FollowButton from '../components/user/FollowButton';
 import { getCategory } from '../assets/data/categories';
+import { useI18n } from '../i18n';
 import './Profile.css';
 import './PublicProfile.css'; // shared follower-list row styles
 
@@ -20,6 +21,7 @@ const TABS = [
 ];
 
 const Profile = ({ initialTab = 'overview' }) => {
+  const { t } = useI18n();
   const dispatch = useDispatch();
   const { user } = useSelector(s => s.auth);
   const [tab, setTab] = useState(initialTab);
@@ -31,6 +33,7 @@ const Profile = ({ initialTab = 'overview' }) => {
   const [bookmarks, setBookmarks] = useState([]);
   const [history, setHistory] = useState([]);
   const [contributions, setContributions] = useState([]);
+  const [translations, setTranslations] = useState([]);   // status of the translations of my stories
   const [allAchievements, setAllAchievements] = useState([]);
   const [following, setFollowing] = useState({ items: [], page: 0, pages: 1, loaded: false });
   const [loading, setLoading] = useState(false);
@@ -54,6 +57,7 @@ const Profile = ({ initialTab = 'overview' }) => {
       setLoading(true);
       api.get('/stories', { params: { contributor: user._id, status: 'all', limit: 20 } })
         .then(r => setContributions(r.data.data)).catch(() => {}).finally(() => setLoading(false));
+      api.get('/stories/my-translations').then(r => setTranslations(r.data.data || [])).catch(() => {});
     }
     if (tab === 'following' && !following.loaded) {
       setLoading(true);
@@ -115,7 +119,10 @@ const Profile = ({ initialTab = 'overview' }) => {
   };
 
   const statusColor = { approved: 'var(--ok)', pending: 'var(--gold-light)', rejected: 'var(--danger)', draft: 'var(--muted)', changes_requested: 'var(--warn)' };
-  const statusLabel = { approved: '✅ Published', pending: '⏳ Pending', rejected: '❌ Rejected', draft: '📝 Draft', changes_requested: '✏️ Changes Needed' };
+  const statusLabel = { approved: ['✅', 'Published'], pending: ['⏳', 'Pending'], rejected: ['❌', 'Rejected'], draft: ['📝', 'Draft'], changes_requested: ['✏️', 'Changes Needed'] };
+  const trLabel = { draft: 'Draft', in_review: 'In review', published: 'Published', rejected: 'Rejected' };
+  const trColor = { draft: 'var(--muted)', in_review: 'var(--gold-light)', published: 'var(--ok)', rejected: 'var(--danger)' };
+  const trOf = (storyId, lang) => translations.find(x => x.storyId === storyId && x.lang === lang);
 
   return (
     <div className="profile">
@@ -187,12 +194,12 @@ const Profile = ({ initialTab = 'overview' }) => {
       <div className="container">
         {/* Tabs */}
         <div className="profile__tabs">
-          {TABS.filter(t => t.id !== 'contributions' || user.role !== 'user').map(t => (
+          {TABS.filter(x => x.id !== 'contributions' || user.role !== 'user').map(x => (
             <button
-              key={t.id}
-              className={`profile__tab ${tab === t.id ? 'profile__tab--active' : ''}`}
-              onClick={() => setTab(t.id)}
-            >{t.label}</button>
+              key={x.id}
+              className={`profile__tab ${tab === x.id ? 'profile__tab--active' : ''}`}
+              onClick={() => setTab(x.id)}
+            >{x.label.split(' ')[0]} {t(x.label.split(' ').slice(1).join(' '))}</button>
           ))}
         </div>
 
@@ -394,16 +401,16 @@ const Profile = ({ initialTab = 'overview' }) => {
         {tab === 'contributions' && (
           <div>
             <div className="profile__contributions-header">
-              <h3>{contributions.length} Submitted Stories</h3>
-              <Link to="/contribute" className="btn btn-gold btn-sm">+ New Story</Link>
+              <h3>{t('{n} Submitted Stories', { n: contributions.length })}</h3>
+              <Link to="/contribute" className="btn btn-gold btn-sm">+ {t('New Story')}</Link>
             </div>
             {loading ? <div className="spinner" /> :
               contributions.length === 0 ? (
                 <div className="empty-state">
                   <div className="icon">✍️</div>
-                  <h3>No submissions yet</h3>
-                  <p>Share your first legend with the world!</p>
-                  <Link to="/contribute" className="btn btn-gold" style={{ margin: '1rem auto 0' }}>Submit a Story</Link>
+                  <h3>{t('No submissions yet')}</h3>
+                  <p>{t('Share your first legend with the world!')}</p>
+                  <Link to="/contribute" className="btn btn-gold" style={{ margin: '1rem auto 0' }}>{t('Submit a Story')}</Link>
                 </div>
               ) : (
                 <div className="profile__contrib-list">
@@ -419,7 +426,7 @@ const Profile = ({ initialTab = 'overview' }) => {
                               border: `1px solid color-mix(in srgb, ${statusColor[s.status]} 40%, transparent)`,
                             }}
                           >
-                            {statusLabel[s.status] || s.status}
+                            {statusLabel[s.status] ? `${statusLabel[s.status][0]} ${t(statusLabel[s.status][1])}` : s.status}
                           </span>
                           {s.category && <span className="badge badge-gold">{getCategory(s.category)?.icon} {getCategory(s.category)?.name}</span>}
                         </div>
@@ -430,16 +437,41 @@ const Profile = ({ initialTab = 'overview' }) => {
                           {s.views > 0 && ` · 👁 ${s.views.toLocaleString()}`}
                         </p>
                         {s.adminNote && (
-                          <p className="profile__contrib-note">Admin note: {s.adminNote}</p>
+                          <p className="profile__contrib-note">{t('Admin note:')} {s.adminNote}</p>
                         )}
+                        {(() => {
+                          const target = (s.originalLanguage || 'en') === 'hi' ? 'en' : 'hi';
+                          const tr = trOf(s._id, target);
+                          if (!tr) return null;
+                          const color = trColor[tr.status];
+                          return (
+                            <div className="profile__tr">
+                              <span className="badge" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color, border: `1px solid color-mix(in srgb, ${color} 40%, transparent)` }}>
+                                🌐 {target === 'hi' ? 'हिन्दी' : 'English'}: {t(trLabel[tr.status])}
+                              </span>
+                              {tr.outdated && <span className="badge" style={{ color: 'var(--warn)', border: '1px solid color-mix(in srgb, var(--warn) 40%, transparent)' }}>{t('Outdated')}</span>}
+                              {tr.status === 'rejected' && tr.reviewNote && <p className="profile__contrib-note">{t('Admin note:')} {tr.reviewNote}</p>}
+                            </div>
+                          );
+                        })()}
                       </div>
                       <div className="profile__contrib-actions">
                         {s.status !== 'approved' && (
-                          <Link to={`/contribute/edit/${s._id}`} className="btn btn-ghost btn-sm">Edit</Link>
+                          <Link to={`/contribute/edit/${s._id}`} className="btn btn-ghost btn-sm">{t('Edit')}</Link>
                         )}
                         {s.status === 'approved' && (
-                          <Link to={`/stories/${s.slug}`} className="btn btn-ghost btn-sm">View</Link>
+                          <Link to={`/stories/${s.slug}`} className="btn btn-ghost btn-sm">{t('View')}</Link>
                         )}
+                        {(() => {
+                          const target = (s.originalLanguage || 'en') === 'hi' ? 'en' : 'hi';
+                          const exists = !!trOf(s._id, target);
+                          const name = target === 'hi' ? 'Hindi' : 'English';
+                          return (
+                            <Link to={`/contribute/translate/${s._id}/${target}`} className="btn btn-ghost btn-sm">
+                              {exists ? t('Edit {lang} version', { lang: t(name) }) : t('Add {lang} version', { lang: t(name) })}
+                            </Link>
+                          );
+                        })()}
                       </div>
                     </div>
                   ))}

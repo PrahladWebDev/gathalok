@@ -92,6 +92,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
   const [loadingAction, setLoadingAction] = useState(null);
   const [reviewModal, setReviewModal] = useState(null); // { story, type }
+  const [translationsWaiting, setTranslationsWaiting] = useState(0);
 
   useEffect(() => {
     if (user?.role !== 'admin') return;
@@ -99,6 +100,7 @@ const AdminDashboard = () => {
     api.get('/stories', { params: { status: 'pending', limit: 20 } }).then(r => setPendingStories(r.data.data)).catch(() => {});
     api.get('/admin/users', { params: { limit: 20 } }).then(r => setUsers(r.data.data)).catch(() => {});
     api.get('/admin/reports').then(r => setReports(r.data.data)).catch(() => {});
+    api.get('/admin/translations/count').then(r => setTranslationsWaiting(r.data.data?.waiting || 0)).catch(() => {});
   }, [user]);
 
   if (user?.role !== 'admin') {
@@ -166,6 +168,9 @@ const AdminDashboard = () => {
               onClick={() => setActiveTab(t.id)}
             >{t.label}</button>
           ))}
+          <Link to="/admin/translations" className="admin__tab">
+            🌐 Translations{translationsWaiting > 0 && <span className="navbar__badge">{translationsWaiting}</span>}
+          </Link>
         </div>
 
         {/* Overview */}

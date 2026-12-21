@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect, isAdmin } = require('../middleware/auth');
 const ctrl = require('../controllers/adminController');
+const tctrl = require('../controllers/translationController');
 router.use(protect, isAdmin);
 router.get('/analytics', ctrl.getAnalytics);
 router.get('/users', ctrl.getUsers);
@@ -12,4 +13,9 @@ router.post('/broadcast', ctrl.broadcastNotification);
 router.get('/reports', ctrl.getReports);
 router.patch('/reports/:id', ctrl.updateReport);
 router.get('/country-stats', ctrl.getCountryStats);
+router.get('/translations', tctrl.adminList);
+router.get('/translations/count', tctrl.adminCount);   // before /:id
+router.get('/translations/:id', tctrl.adminGet);
+router.patch('/translations/:id/approve', tctrl.approve);
+router.patch('/translations/:id/reject', tctrl.reject);
 module.exports = router;

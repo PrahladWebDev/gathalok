@@ -220,3 +220,12 @@
   .navbar__hamburger { padding: 10px 6px; }
   .navbar__hamburger { display: flex; }
 }
+
+/* Language switch (English / हिन्दी) */
+.lang-switch { display: inline-flex; border: 1px solid var(--border-2); border-radius: 999px; overflow: hidden; }
+.lang-switch__btn { border: 0; background: none; color: var(--ash-2); font-size: 0.75rem; font-weight: 600; padding: 0.35rem 0.7rem; line-height: 1.2; transition: background var(--transition), color var(--transition); }
+.lang-switch__btn:hover { background: var(--hover); color: var(--ash); }
+.lang-switch__btn--active { background: var(--gold-fill); color: var(--on-gold); }
+.lang-switch__btn--active:hover { background: var(--gold-fill-2); color: var(--on-gold); }
+@media (max-width: 480px) { .lang-switch__btn { padding: 0.3rem 0.5rem; font-size: 0.7rem; } }
+.navbar__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 0.4rem; border-radius: 999px; background: var(--crimson-2); color: #fff; font-size: 0.68rem; font-weight: 700; }

@@ -42,6 +42,7 @@ const userSchema = new mongoose.Schema({
   },
   bio: { type: String, maxlength: [300, 'Bio cannot exceed 300 characters'], default: '' },
   country: { type: String, default: '' }, // preferred/home country
+  preferredLanguage: { type: String, enum: ['en', 'hi'], default: 'en' }, // website language
 
   // Stats
   storiesRead:    { type: Number, default: 0 },

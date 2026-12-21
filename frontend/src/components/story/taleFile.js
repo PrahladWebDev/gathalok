@@ -7,8 +7,8 @@ import { CATEGORIES } from '../../assets/data/categories';
  * A page with only labels ("Title", "Country"…) works too, and so does any saved article: then we take its title and text.
  * The file is only read here. Nothing in it can run.
  */
-export const PARTS = { title: 'Title', shortDescription: 'Short description', country: 'Country', alternativeNames: 'Other names', category: 'Category', tags: 'Tags', origin: 'Where it comes from', significance: 'Why it matters', references: 'Sources', story: 'Story', cover: 'Cover picture' };
-const LABELS = { title: 'title', 'short description': 'shortDescription', description: 'shortDescription', summary: 'shortDescription', country: 'country', 'other names': 'alternativeNames', 'alternative names': 'alternativeNames', 'also known as': 'alternativeNames', category: 'category', tags: 'tags', 'where it comes from': 'origin', origin: 'origin', 'why it matters': 'significance', significance: 'significance', sources: 'references', references: 'references' };
+export const PARTS = { language: 'Language', title: 'Title', shortDescription: 'Short description', country: 'Country', alternativeNames: 'Other names', category: 'Category', tags: 'Tags', origin: 'Where it comes from', significance: 'Why it matters', references: 'Sources', story: 'Story', cover: 'Cover picture' };
+const LABELS = { language: 'language', 'language of this tale': 'language', title: 'title', 'short description': 'shortDescription', description: 'shortDescription', summary: 'shortDescription', country: 'country', 'other names': 'alternativeNames', 'alternative names': 'alternativeNames', 'also known as': 'alternativeNames', category: 'category', tags: 'tags', 'where it comes from': 'origin', origin: 'origin', 'why it matters': 'significance', significance: 'significance', sources: 'references', references: 'references' };
 const LIMITS = { title: 150, shortDescription: 400 };
 const MULTI = /^(origin|significance|references)$/;
 const plain = (s) => String(s).trim().toLowerCase().replace(/[\s_-]+/g, ' ').replace(/\s*[:*]+$/, '').replace(/\s*\(.*\)$/, '');
@@ -52,6 +52,18 @@ export function readTale(html) {
     form[k] = t;
   });
 
+  // The language the tale is written in: from data-field="language" (or <html lang>), else from the letters
+  // of the story itself — mostly Devanagari means Hindi.
+  const langWord = plain(form.language || doc.documentElement.getAttribute('lang') || '');
+  delete form.language;
+  if (/^(hi|hindi|हिन्दी|हिंदी)/.test(langWord)) form.originalLanguage = 'hi';
+  else if (/^(en|english)/.test(langWord)) form.originalLanguage = 'en';
+  else {
+    const words = `${form.title || ''} ${story.textContent || ''}`;
+    const dev = (words.match(/[\u0900-\u097F]/g) || []).length; const lat = (words.match(/[A-Za-z]/g) || []).length;
+    form.originalLanguage = dev && dev / (dev + lat) >= 0.5 ? 'hi' : 'en';
+  }
+
   const hasStory = !!(story.textContent.trim() || story.querySelector('img'));
   return { form, storyHtml: hasStory ? story.innerHTML : '', cover: /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);)/i.test(cover) ? cover : '', notes };
 }
@@ -61,6 +73,8 @@ const TEMPLATE = `<!DOCTYPE html>
 <head><meta charset="utf-8"><title>GathaLok tale</title></head>
 <body>
 <!-- Change the words, keep the data-field names. Parts you do not need can be deleted. -->
+<!-- The language the tale is written in: English or Hindi. -->
+<p data-field="language">English</p>
 <h1 data-field="title">The name of the tale</h1>
 <p data-field="shortDescription">One or two lines that make people want to read it.</p>
 <p data-field="country">India</p>

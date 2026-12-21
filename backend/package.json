@@ -7,7 +7,8 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "seed": "node utils/seeder.js",
-    "verify-existing-users": "node utils/verifyExistingUsers.js"
+    "verify-existing-users": "node utils/verifyExistingUsers.js",
+    "migrate:languages": "node scripts/addLanguageFields.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

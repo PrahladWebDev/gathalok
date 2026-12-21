@@ -3,7 +3,7 @@
    Typography: Cinzel (display), Lora (body), Inter (utility)
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
 
 /* ─── Design Tokens ──────────────────────────────────────── */
 :root {
@@ -401,3 +401,18 @@ p:last-child { margin-bottom: 0; }
 /* ─── Keyboard focus and reduced motion ──────────────────── */
 :where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+
+/* ─── Hindi: Devanagari first, so the letters are never drawn with a fallback font ─── */
+html[data-ui='hi'] {
+  --font-display: 'Noto Serif Devanagari', 'Cinzel', 'Georgia', serif;
+  --font-body:    'Noto Serif Devanagari', 'Lora', 'Georgia', serif;
+  --font-ui:      'Noto Sans Devanagari', 'Inter', sans-serif;
+}
+html[data-ui='hi'] body { line-height: 1.75; }
+html[data-ui='hi'] h1, html[data-ui='hi'] h2, html[data-ui='hi'] h3, html[data-ui='hi'] h4 { line-height: 1.4; letter-spacing: 0; }
+/* a Hindi story inside an English page, or the reverse */
+[lang='hi']:not(html) { font-family: 'Noto Serif Devanagari', var(--font-body); }
+[lang='hi']:not(html) h1, [lang='hi']:not(html) h2, [lang='hi']:not(html) h3 { font-family: 'Noto Serif Devanagari', var(--font-display); line-height: 1.4; letter-spacing: 0; }
+[lang='hi']:not(html) .prose, [lang='hi']:not(html).prose { line-height: 1.85; }
+button[lang='hi'] { font-family: 'Noto Sans Devanagari', var(--font-ui); }

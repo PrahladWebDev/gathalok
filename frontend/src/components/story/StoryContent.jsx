@@ -3,7 +3,7 @@ import { htmlForPage } from './storyFormat';
 import './StoryContent.css';
 
 /** Shows a story. Tapping a picture opens it large. */
-const StoryContent = ({ html, className = '' }) => {
+const StoryContent = ({ html, className = '', lang }) => {
   const page = useMemo(() => htmlForPage(html), [html]);      // cleaned again here, so old or copied text is safe too
   const [zoom, setZoom] = useState(null);
 
@@ -22,7 +22,7 @@ const StoryContent = ({ html, className = '' }) => {
 
   return (
     <>
-      <div className={`prose story-content story-content--page ${className}`} onClick={onClick} dangerouslySetInnerHTML={{ __html: page.html }} />
+      <div lang={lang} className={`prose story-content story-content--page ${className}`} onClick={onClick} dangerouslySetInnerHTML={{ __html: page.html }} />
       {zoom && (
         <div className="sc-zoom" role="dialog" aria-modal="true" aria-label={zoom.alt || 'Picture'} onClick={() => setZoom(null)}>
           <button type="button" className="sc-zoom__close" aria-label="Close" autoFocus>✕</button>

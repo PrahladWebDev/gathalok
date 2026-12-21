@@ -4,8 +4,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { resetPassword, clearError } from '../store/slices/authSlice';
 import './AuthPage.css';
+import { useI18n } from '../i18n';
 
 const ResetPassword = () => {
+  const { t } = useI18n();
   const { token } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -27,7 +29,7 @@ const ResetPassword = () => {
 
     const res = await dispatch(resetPassword({ token, password }));
     if (res.meta.requestStatus === 'fulfilled') {
-      toast.success('Password reset successfully! Welcome back.');
+      toast.success(t('Password reset successfully! Welcome back.'));
       navigate('/');
     }
   };
@@ -42,47 +44,47 @@ const ResetPassword = () => {
           <span className="auth-page__brand">GathaLok</span>
         </div>
 
-        <h1 className="auth-page__title">Reset Password</h1>
-        <p className="auth-page__subtitle">Choose a new password for your account.</p>
+        <h1 className="auth-page__title">{t('Reset Password')}</h1>
+        <p className="auth-page__subtitle">{t('Choose a new password for your account.')}</p>
 
         <form onSubmit={submit} className="auth-page__form">
           <div className="form-group">
-            <label className="form-label">New Password</label>
+            <label className="form-label">{t('New Password')}</label>
             <input
               className="form-input"
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              placeholder="Min 6 characters"
+              placeholder={t('Min 6 characters')}
               minLength={6}
               required
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Confirm New Password</label>
+            <label className="form-label">{t('Confirm New Password')}</label>
             <input
               className="form-input"
               type="password"
               value={confirm}
               onChange={e => setConfirm(e.target.value)}
-              placeholder="Re-enter password"
+              placeholder={t('Re-enter password')}
               minLength={6}
               required
             />
           </div>
 
-          {mismatch && <p className="auth-page__error">⚠ Passwords do not match.</p>}
+          {mismatch && <p className="auth-page__error">⚠ {t('Passwords do not match.')}</p>}
           {error?.message && <p className="auth-page__error">⚠ {error.message}</p>}
 
           <button type="submit" className="btn btn-gold btn-full btn-lg" disabled={loading}>
-            {loading ? 'Resetting…' : 'Reset Password'}
+            {loading ? t('Resetting…') : t('Reset Password')}
           </button>
         </form>
 
         <p className="auth-page__switch">
-          <Link to="/forgot-password">Need a new link?</Link>
+          <Link to="/forgot-password">{t('Need a new link?')}</Link>
           {' · '}
-          <Link to="/">Back to Home</Link>
+          <Link to="/">{t('Back to Home')}</Link>
         </p>
       </div>
     </div>
