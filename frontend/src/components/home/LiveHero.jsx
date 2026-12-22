@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { startLiveHero } from './liveHero';
+import { startLiveHero } from './heroMotion';
 import heroBanner from '../../assets/data/hero.png';
 import heroMotion from '../../assets/data/heroMotion.webp';
 
