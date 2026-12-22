@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchStory } from '../store/slices/storySlice';
 import { openAuthModal } from '../store/slices/uiSlice';
 import api from '../utils/api';
+import { SITE_URL, currentPageUrl } from '../utils/siteUrl';
 import StoryCard from '../components/story/StoryCard';
 import FollowButton from '../components/user/FollowButton';
 import ListenBar from '../components/story/ListenBar';
@@ -221,7 +222,7 @@ const StoryDetail = () => {
     setMeta('meta[property="og:title"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:title'); return m; }, `${story.title} | GathaLok`);
     const previousLang = document.documentElement.lang;
     if (shownLang) document.documentElement.lang = shownLang;
-    const base = `${window.location.origin}/stories/${encodeURIComponent(slug)}`;
+    const base = `${SITE_URL}/stories/${encodeURIComponent(slug)}`;
     const link = (rel, href, hreflang) => {
       const el = document.createElement('link'); el.rel = rel; el.href = href; if (hreflang) el.hreflang = hreflang;
       el.setAttribute('data-story-seo', '1'); document.head.appendChild(el); undo.push(() => el.remove());
@@ -378,7 +379,7 @@ const StoryDetail = () => {
 
 
   const handleShare = async () => {
-    const url = window.location.href;
+    const url = currentPageUrl();
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       try { await navigator.share({ title: story.title, text: story.shortDescription, url }); } catch { /* closed by the reader */ }
       return;
